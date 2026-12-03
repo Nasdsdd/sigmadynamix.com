@@ -791,7 +791,7 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
         <div class="arow"><span>Stop loss</span>
           <div class="seg" id="admStop"><button type="button" data-v="fixed">Fixed</button><button type="button" data-v="trail">Trailing</button></div></div>
         <div class="arow"><span>Signals</span>
-          <div class="seg" id="admSig"><button type="button" data-v="all">All levels</button><button type="button" data-v="orb">ORB levels only</button></div></div>
+          <div class="seg" id="admSig"><button type="button" data-v="all">All levels</button><button type="button" data-v="orb">ORB levels only</button><button type="button" data-v="free">Free (no signal)</button></div></div>
         <div class="arow"><span>Stop distance</span>
           <input type="number" id="admPts" min="1" max="100" step="0.25"> <span style="min-width:0">pts from entry</span></div>
         <p class="swnote" id="admNote"></p>
@@ -971,7 +971,7 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
    ecran de fin detaille. Rien n'est envoye sur un serveur.
    ================================================================ */
 
-const BUILD = "v6.25";   // numero de livraison, affiche a cote du titre
+const BUILD = "v6.26";   // numero de livraison, affiche a cote du titre
 
 const CONFIG = {
   /* ---- ACCES ----
@@ -1223,20 +1223,26 @@ const multiOn = () => SLOTS.length > 1;
 const slotTag = p => (multiOn() && p && p.slot != null) ? `P${p.slot + 1} ` : "";
 /* reglages de la seance (admin) : stop fixe ou suiveur, distance du stop */
 const DEFAULT_SL_TICKS = 80;
-const ADMIN = { multi:false, stopMode:"fixed", stopPts:20, orbOnly:false };
+const ADMIN = { multi:false, stopMode:"fixed", stopPts:20, orbOnly:false, free:false };
 try{
   const sv = JSON.parse(localStorage.getItem("sd_train_admin") || "{}");
   if(typeof sv.multi === "boolean") ADMIN.multi = sv.multi;
   if(sv.stopMode === "fixed" || sv.stopMode === "trail") ADMIN.stopMode = sv.stopMode;
   if(+sv.stopPts >= 1 && +sv.stopPts <= 100) ADMIN.stopPts = +sv.stopPts;
   if(typeof sv.orbOnly === "boolean") ADMIN.orbOnly = sv.orbOnly;   // v6.21
+  if(typeof sv.free === "boolean") ADMIN.free = sv.free;   // v6.26
+  if(ADMIN.free) ADMIN.orbOnly = false;
 }catch(e){}
 const adminSave = () => { try{ localStorage.setItem("sd_train_admin", JSON.stringify(ADMIN)); }catch(e){} };
 /* v6.21 (Nicolas, 15/11) -- MODE « ORB LEVELS ONLY » (admin seulement pour le moment) : la seance ne garde que
    les signaux tires sur un bord de l'ORB (plus haut / plus bas 09:30-09:45), c'est-a-dire les niveaux poses au
    prix d'un des deux bords (a un tick pres). Les autres niveaux ne declenchent rien et ne sont pas affiches.
    Heure de depart choisie comme d'habitude. Operateur : toujours tous les signaux. */
-const orbOnlyOn = () => !!(S.isAdmin && ADMIN.orbOnly);
+const orbOnlyOn = () => !!(S.isAdmin && ADMIN.orbOnly && !ADMIN.free);
+/* v6.26 (Nicolas, 03/12) -- MODE « FREE » (admin seulement) : aucun signal ; Buy / Sell possibles a tout moment
+   tant qu'aucune position n'est ouverte. Chaque trade compte comme une « autorisation » libre (numerotee dans le
+   journal) ; la fenetre ne se ferme jamais d'elle-meme, la seance va jusqu'a la fin des donnees ou « End session ». */
+const freeOn = () => !!(S.isAdmin && ADMIN.free);
 function orbLevelIds(dayId){
   const m = LEVELS_TABLE[dayId];
   if(!m || !m.orb) return new Set();
@@ -1245,6 +1251,7 @@ function orbLevelIds(dayId){
 }
 /* signaux de la seance : tous, ou ceux des niveaux ORB seulement */
 function sessionSignals(dayId){
+  if(freeOn()) return [];   // v6.26 : mode libre, aucun signal
   const all = SIGNAL_TABLE[dayId] || [];
   if(!orbOnlyOn()) return all;
   const ids = orbLevelIds(dayId);
@@ -1811,7 +1818,7 @@ function setupReplay(pack, maxSignals, startMs){
   drawReset();   // v6.4 : les dessins de la session precedente ne passent pas a la suivante
   Object.assign(S, {
     pack, maxSignals,
-    sigTable: (MODE === "test" && S.sessOrbOnly ? sessionSignals(pack.id) : SIGNAL_TABLE[pack.id]) || null,   // signaux figés (null en démo) ; v6.21 : ORB seulement si choisi
+    sigTable: (MODE === "test" && (S.sessOrbOnly || S.sessFree) ? sessionSignals(pack.id) : SIGNAL_TABLE[pack.id]) || null,   // signaux figés (null en démo) ; v6.21 : ORB seulement si choisi
     sigIdx: 0, tabIdx: 0, skipped: [], records: [],
     tickIdx: 0, marketMs: 0,
     price: null, pos: null, sig: null, sigTaken: false, sigRecord: null,
@@ -1964,6 +1971,8 @@ function applyTick(ms, price, bulk){
   /* déclenchement sur la table figée : identique pour tous les candidats.
      v17.1 : un signal qui tombe pendant un trade (ou une fenêtre ouverte) est
      sauté, le candidat prendra le suivant. */
+  /* v6.26 : mode libre -- une « autorisation » sans fin s'ouvre des qu'aucune position n'est ouverte */
+  if(MODE === "test" && S.sessFree && !bulk && !S.winOpen && !S.winClosed && !anyPos()) fireFree(ms, price);   // pas pendant le chargement rapide
   if(MODE!=="demo" && S.sigTable){
     while(S.tabIdx < S.sigTable.length && ms >= S.sigTable[S.tabIdx].t){
       const nxt = S.sigTable[S.tabIdx++];
@@ -2148,6 +2157,17 @@ function fireSignal(sig){
   setSignalUI(true);
 }
 
+/* v6.26 : fenetre libre (mode Free) -- pas de niveau, pas de fin */
+function fireFree(ms, price){
+  S.winOpen = true; S.winClosed = false;
+  S.winStartMs = ms; S.winStartPrice = price;
+  S.winEndMs = Infinity;
+  S.sig = { t: ms, p: price, level: null, free: true };
+  forEachSlot(() => { S.sigTaken = false; S.sigRecord = null; });
+  setStatus(`FREE TRADING · Buy / Sell ${CONFIG.symbol} x${CONFIG.qty} whenever you want${multiOn() ? ` · ${SLOTS.length} positions` : ""}`);
+  setSignalUI(true);
+}
+
 /* fenêtre d'entrée : CONFIG.signalWindowSec, compte à rebours en secondes */
 function updateWindow(){
   if(S.winOpen){
@@ -2159,7 +2179,7 @@ function updateWindow(){
       return;
     }
     const left = Math.max(0, Math.ceil((S.winEndMs - S.marketMs) / 1000));
-    $("signalCount").textContent = allTaken() ? "" : left + " s";
+    $("signalCount").textContent = allTaken() || S.winEndMs === Infinity ? "" : left + " s";   // v6.26 : libre, pas de compte a rebours
     if(S.marketMs >= S.winEndMs){
       S.winOpen = false; S.winClosed = true;
       let missed = 0;
@@ -2185,7 +2205,7 @@ function setSignalUI(on){
   $("signalLamp").classList.toggle("go", auth);
   const more = S.sigTable ? S.tabIdx < S.sigTable.length : S.sigIdx < (S.maxSignals || 0);
   $("lampWrap").classList.toggle("calc", !on && !anyPos() && more);
-  $("signalTxt").textContent = auth ? "AUTHORIZED" : (S.pos ? "IN POSITION" : "STANDBY");
+  $("signalTxt").textContent = auth ? (S.sessFree ? "FREE" : "AUTHORIZED") : (S.pos ? "IN POSITION" : "STANDBY");   // v6.26
   $("signalTxt").classList.toggle("go", auth);
   $("signalCount").classList.toggle("go", auth);
   $("btnBuy").disabled  = !(auth && live);
@@ -2599,7 +2619,8 @@ function finishSignal(){
   /* fin de session : 5 trades faits, ou plus aucun signal prévu ce jour-là */
   const quota = CONFIG.tradesPerSession;
   if(MODE === "test" && ((quota > 0 && tradesDone() >= quota)
-                         || !S.sigTable || S.tabIdx >= S.sigTable.length)){ endSession(); return; }
+                         || (!S.sessFree && (!S.sigTable || S.tabIdx >= S.sigTable.length)))){ endSession(); return; }   // v6.26 : libre, pas a court de signaux
+  if(S.sessFree) return;
   if(MODE === "demo") return;
   $("btnSkip").classList.add("blink");
 }
@@ -5186,7 +5207,7 @@ $("btnStart").addEventListener("click", async () => {
       $("btnStart").disabled = false;
       return;
     }
-    if(sigs.length && !sigs.some(x => x.t >= startMsOf(pack))){
+    if(!freeOn() && sigs.length && !sigs.some(x => x.t >= startMsOf(pack))){
       setupFlash("No authorization after " + S.startPick + " NY on " + pack.day
         + ". Pick " + CONFIG.startTimes[0].t + " or another day.");
       $("btnStart").disabled = false;
@@ -5226,11 +5247,12 @@ function startSession(pack){
      le premier, pour ne jamais ouvrir une seance vide. */
   const wanted = startMsOf(pack);
   const jouables = sigs.filter(x => x.t >= wanted);
-  const startMs = jouables.length ? wanted
+  const startMs = (jouables.length || freeOn()) ? wanted   // v6.26 : libre, toujours l'heure choisie
                 : (sigs.length ? sigs[0].t - CONFIG.leadInSec * 1000 : pack.ticks[0][0]);
   const nb = jouables.length || sigs.length;
   $("siSub").textContent = CONFIG.symbol + " · live replay · start " + S.startPick
-    + " NY · " + nb + (orbOnlyOn() ? " ORB" : "") + " signal" + (nb > 1 ? "s" : "") + " from there";
+    + (freeOn() ? " NY · free trading, no signal"
+                : " NY · " + nb + (orbOnlyOn() ? " ORB" : "") + " signal" + (nb > 1 ? "s" : "") + " from there");
   flowStart(FLOW.cache[pack.id] || null);
   S.ctx = CTX.cache[pack.id] || null;    // v6.24
   S.vpMan = []; S.vpPick = null;          // v6.24 : profils manuels, par seance
@@ -5257,17 +5279,19 @@ function renderAdmin(){
   $("admMode").querySelectorAll("button").forEach(b => b.classList.toggle("on", (b.dataset.v === "multi") === ADMIN.multi));
   $("admStop").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === ADMIN.stopMode));
   $("admPts").value = ADMIN.stopPts;
-  $("admSig").querySelectorAll("button").forEach(b => b.classList.toggle("on", (b.dataset.v === "orb") === ADMIN.orbOnly));
+  const sigV = ADMIN.free ? "free" : (ADMIN.orbOnly ? "orb" : "all");   // v6.26
+  $("admSig").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === sigV));
   $("admNote").textContent = (ADMIN.multi
       ? "Multi 2: each authorization gives two positions of " + CONFIG.qty + " " + CONFIG.symbol + ", traded and managed separately. "
       : "Single: one position per authorization. ")
     + (ADMIN.stopMode === "trail"
       ? "Trailing stop: it follows the best price reached by " + fmtP(ADMIN.stopPts) + " pts and never moves back."
       : "Fixed stop at " + fmtP(ADMIN.stopPts) + " pts from the entry; it can be brought closer, never further.")
-    + (ADMIN.orbOnly ? " ORB levels only: the authorizations come only from the ORB high and low (09:30-09:45); the other levels are not used." : "");
+    + (ADMIN.free ? " Free: no signal -- Buy / Sell whenever you want (one position at a time per slot); the session runs until the end of the day or End session."
+       : ADMIN.orbOnly ? " ORB levels only: the authorizations come only from the ORB high and low (09:30-09:45); the other levels are not used." : "");
 }
 $("admMode").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; ADMIN.multi = b.dataset.v === "multi"; adminSave(); renderAdmin(); });
-$("admSig").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; ADMIN.orbOnly = b.dataset.v === "orb"; adminSave(); renderAdmin(); });   // v6.21
+$("admSig").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; ADMIN.orbOnly = b.dataset.v === "orb"; ADMIN.free = b.dataset.v === "free"; adminSave(); renderAdmin(); });   // v6.21 ; v6.26 : Free
 $("admStop").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; ADMIN.stopMode = b.dataset.v; adminSave(); renderAdmin(); });
 $("admPts").addEventListener("change", e => {
   const v = Math.round(parseFloat(e.target.value) * 4) / 4;
@@ -5279,7 +5303,8 @@ function applySessionSettings(admin){
   const on = admin && S.isAdmin;
   S.sessSlots = on && ADMIN.multi ? 2 : 1;
   S.sessTrail = on && ADMIN.stopMode === "trail";
-  S.sessOrbOnly = on && ADMIN.orbOnly;   // v6.21
+  S.sessOrbOnly = on && ADMIN.orbOnly && !ADMIN.free;   // v6.21
+  S.sessFree = on && ADMIN.free;   // v6.26
   CONFIG.maxSlTicks = on ? Math.round(ADMIN.stopPts * 4) : DEFAULT_SL_TICKS;
 }
 /* barre des positions (mode Multi) : la case choisie recoit Buy / Sell / Close / SL / TP */
@@ -5392,8 +5417,9 @@ function endSession(){
 
   const money = v => fmtUsd(+v.toFixed(2));
   $("endSub").textContent = `${S.operator || "Operator"} · ${S.pack.day} · `
-    + `${trades.length} trade${trades.length > 1 ? "s" : ""} on ${S.sigTable.length} signal`
-    + `${S.sigTable.length > 1 ? "s" : ""} · ${CONFIG.qty} ${CONFIG.symbol} per trade`
+    + `${trades.length} trade${trades.length > 1 ? "s" : ""}`
+    + (S.sessFree ? " · free trading (no signal)" : ` on ${S.sigTable.length} signal${S.sigTable.length > 1 ? "s" : ""}`)
+    + ` · ${CONFIG.qty} ${CONFIG.symbol} per trade`
     + (S.sessSlots > 1 ? ` · Multi ${S.sessSlots}` : "") + (S.sessTrail ? ` · trailing stop ${fmtP(maxSlPts())} pts` : "");
   const put = (id, txt, cls) => { const e = $(id); e.textContent = txt; e.className = "num" + (cls ? " " + cls : ""); };
   put("ePnl", money(st.usd), st.usd >= 0 ? "w" : "l");

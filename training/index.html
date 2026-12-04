@@ -971,7 +971,7 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
    ecran de fin detaille. Rien n'est envoye sur un serveur.
    ================================================================ */
 
-const BUILD = "v6.26";   // numero de livraison, affiche a cote du titre
+const BUILD = "v6.26.1";   // numero de livraison, affiche a cote du titre
 
 const CONFIG = {
   /* ---- ACCES ----
@@ -2230,6 +2230,9 @@ function applyModeUI(){
 /* ---------------- position ---------------- */
 function openPos(side){
   if(!S.winOpen || S.sigTaken || S.pos) return;
+  /* v6.26.1 : mode Free -- les lignes Entry / Exit du trade precedent restent jusqu'a l'entree suivante (comme
+     jusqu'au signal suivant en mode signaux) ; avant, elles s'accumulaient sur toute la seance */
+  if(S.sessFree && !anyPos()) clearExitLines();
   const d = dirOf(side), sp = CONFIG.costs.spreadPts;
   const entry = S.price + d * sp;             // glissement réel à l'entrée
   const pos = { side, qty: CONFIG.qty, open: CONFIG.qty, entry, sl: rTick(entry - d * maxSlPts()),

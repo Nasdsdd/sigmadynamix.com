@@ -1178,7 +1178,8 @@ const QUESTIONNAIRE = {
       options: [
         { label: "Yes, more than 2 years", points: 4 },
         { label: "Yes, between 6 months and 2 years", points: 3 },
-        { label: "Yes, less than 6 months", points: 1 } ]},
+        { label: "Yes, less than 6 months", points: 1 },
+        { label: "No, I haven't traded intraday yet", points: 0 } ]},
     { text: "Have you traded futures contracts?",
       options: [
         { label: "Yes, regularly", points: 3 },
@@ -1278,7 +1279,7 @@ function sdTrack(event, payload){
   }catch(e){}
 }
 
-const BUILD = "v23.9";   // incrémenté à chaque livraison — vérifie ce numéro après chaque upload
+const BUILD = "v24.0";   // incrémenté à chaque livraison — vérifie ce numéro après chaque upload
 document.addEventListener("DOMContentLoaded", ()=>{
   $("buildTag").textContent = "· " + BUILD + (CONFIG.env==="PRODUCTION" ? "" : " · TEST");
 });

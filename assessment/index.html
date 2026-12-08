@@ -718,6 +718,23 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
   #guideStep.warnGuide{margin-top:16px}
   header #demoBar{position:static;margin-left:16px;z-index:auto}
   #charts.demoOn #layBar{top:8px}
+
+  /* ---- liste d'attente ---- */
+  .wl-root{position:fixed;inset:0;z-index:4000;display:none;align-items:center;justify-content:center;
+    background:rgba(3,5,10,.78);padding:16px;backdrop-filter:blur(3px)}
+  .wl-box{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--border);
+    border-radius:var(--r-card);padding:26px;box-shadow:0 30px 90px rgba(0,0,0,.55)}
+  .wl-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+  .wl-eyebrow{font:10.5px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin:0}
+  .wl-box h3{margin:8px 0 0;font-size:21px;font-weight:600;letter-spacing:-.01em}
+  .wl-x{background:none;border:none;color:var(--muted);font-size:22px;line-height:1;cursor:pointer;padding:2px 7px;border-radius:8px}
+  .wl-x:hover{background:rgba(255,255,255,.06);color:var(--text)}
+  .wl-lead{color:var(--muted);font-size:14px;line-height:1.65;margin:14px 0 0}
+  .wl-box label{display:block;font:10.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:22px 0 8px}
+  .wl-box .btn{margin-top:14px;width:100%}
+  .wl-msg{font-size:13.5px;line-height:1.6;margin:12px 0 0}
+  .wl-fine{font-size:11.5px;line-height:1.6;color:var(--muted);opacity:.8;margin:18px 0 0}
+  .wl-root .hidden{display:none}
 </style>
 </head>
 <body>
@@ -745,20 +762,44 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
 </noscript>
 
 <!-- ===== PRÉREQUIS ORDINATEUR ===== -->
+<!-- ===== LISTE D'ATTENTE ===== -->
+<div class="wl-root" id="wlRoot" role="dialog" aria-modal="true" aria-labelledby="wlTitle">
+  <div class="wl-box">
+    <div class="wl-hd">
+      <div>
+        <p class="wl-eyebrow">Futures Operator</p>
+        <h3 id="wlTitle">Join the waitlist</h3>
+      </div>
+      <button type="button" class="wl-x" id="wlClose" aria-label="Close">&times;</button>
+    </div>
+    <p class="wl-lead" id="wlLead">
+      Hiring is closed for now. Leave your email and you will receive the assessment
+      link as soon as the next window opens, before it is announced publicly.
+    </p>
+    <form id="wlForm" novalidate>
+      <label for="wlEmail">Email</label>
+      <input id="wlEmail" name="email" type="email" autocomplete="email" placeholder="you@email.com">
+      <button type="submit" class="btn" id="wlSubmit"><span id="wlSubmitLabel">Join the waitlist</span></button>
+    </form>
+    <p class="wl-msg hidden" id="wlMsg"></p>
+    <p class="wl-fine">This address is used only to tell you when recruitment reopens.</p>
+  </div>
+</div>
+
 <div class="stage hidden" id="stageClosed">
   <div class="card">
     <h2>Applications are closed</h2>
     <p class="lead">
       We are not recruiting operators at the moment. This assessment is only open
       during an active hiring window.<br><br>
-      If you were invited by email, please use the personal link we sent you —
+      If you were invited by email, please use the personal link we sent you:
       it remains valid.<br><br>
-      Otherwise, you are welcome to write to us and we will let you know when the
-      next window opens:<br>
-      <b style="font-family:var(--mono)">support@sigmadynamix.com</b>
+      Otherwise, join the waiting list. We will email you the link as soon as the
+      next window opens, before it is announced publicly.
     </p>
+    <button type="button" class="btn" id="wlOpenClosed">Join the waitlist</button>
     <p style="font-size:13px;color:var(--muted);margin-top:18px">
-      Nothing has been recorded — no application has been started.
+      Nothing has been recorded, no application has been started.
     </p>
   </div>
 </div>
@@ -5291,5 +5332,137 @@ $("btnReset").addEventListener("click", ()=>{
 applyModeUI();
 
 </script>
+<script>
+/* ══ LISTE D'ATTENTE ══════════════════════════════════════════════════
+   Un seul envoi FormSubmit par inscription :
+     1. notification a WL_EMAIL (nouvelle personne sur la liste)
+     2. accuse de reception automatique au candidat (_autoresponse)
+   Aucune dependance, aucun script externe.                            */
+(function(){
+  var WL_EMAIL = "support@sigmadynamix.com";
+  var WL_URL   = "https://formsubmit.co/ajax/" + WL_EMAIL;
+  var WL_KEY   = "sd_waitlist_v1";
+  var WL_RE    = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+  var WL_REPLY =
+    "Thank you for your interest in Sigma Dynamix.\n\n" +
+    "You are now on the waiting list for the Futures Operator desk. " +
+    "We are not recruiting at the moment. When the next hiring window opens, " +
+    "you will receive the link to the online assessment at this address, " +
+    "before it is announced publicly.\n\n" +
+    "Nothing else is needed from you for now.\n\n" +
+    "Sigma Dynamix\n" +
+    "support@sigmadynamix.com";
+
+  var root, form, input, btn, btnLabel, msg, lead, sending = false;
+
+  function $wl(id){ return document.getElementById(id); }
+
+  function saved(){
+    try { return localStorage.getItem(WL_KEY) || ""; } catch(e){ return ""; }
+  }
+  function save(mail){
+    try { localStorage.setItem(WL_KEY, mail); } catch(e){}
+  }
+
+  function show(text, kind){
+    if(!msg) return;
+    msg.textContent = text;
+    msg.style.color = kind === "ok"  ? "#22C55E"
+                    : kind === "err" ? "#EF4444" : "";
+    msg.classList.remove("hidden");
+  }
+
+  function done(mail){
+    if(lead) lead.textContent =
+      "You are on the list. We will email you at " + mail +
+      " as soon as the next hiring window opens.";
+    if(form) form.classList.add("hidden");
+  }
+
+  function open_(){
+    if(!root) return;
+    root.style.display = "flex";
+    document.body.style.overflow = "hidden";
+    var already = saved();
+    if(already){ done(already); }
+    else if(input){ setTimeout(function(){ input.focus(); }, 40); }
+  }
+
+  function close_(){
+    if(!root) return;
+    root.style.display = "none";
+    document.body.style.overflow = "";
+  }
+
+  function submit(ev){
+    if(ev) ev.preventDefault();
+    if(sending || !input) return;
+    var mail = (input.value || "").trim();
+    if(!WL_RE.test(mail)){
+      show("Please enter a valid email address.", "err");
+      input.focus();
+      return;
+    }
+    sending = true;
+    if(btn) btn.disabled = true;
+    if(btnLabel) btnLabel.textContent = "Sending...";
+    if(msg) msg.classList.add("hidden");
+
+    fetch(WL_URL, {
+      method : "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body   : JSON.stringify({
+        _subject      : "Waiting list : new operator candidate",
+        _template     : "box",
+        _captcha      : "false",
+        _autoresponse : WL_REPLY,
+        email         : mail,
+        source        : "sigmadynamix.com" + location.pathname,
+        date          : new Date().toISOString()
+      })
+    }).then(function(r){
+      return r.json().catch(function(){ return {}; });
+    }).then(function(data){
+      var txt = String((data && (data.message || data.error)) || "");
+      if(data && (data.success === "true" || data.success === true || /success|activat|confirm/i.test(txt))){
+        save(mail);
+        done(mail);
+        show("You are on the list. A confirmation email is on its way.", "ok");
+      } else {
+        show("We could not register you just now. Please write to " + WL_EMAIL + ".", "err");
+      }
+    }).catch(function(){
+      show("We could not register you just now. Please write to " + WL_EMAIL + ".", "err");
+    }).then(function(){
+      sending = false;
+      if(btn) btn.disabled = false;
+      if(btnLabel) btnLabel.textContent = "Join the waitlist";
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", function(){
+    root     = $wl("wlRoot");
+    form     = $wl("wlForm");
+    input    = $wl("wlEmail");
+    btn      = $wl("wlSubmit");
+    btnLabel = $wl("wlSubmitLabel");
+    msg      = $wl("wlMsg");
+    lead     = $wl("wlLead");
+    if(!root) return;
+    if(form) form.addEventListener("submit", submit);
+    var x = $wl("wlClose");
+    if(x) x.addEventListener("click", close_);
+    root.addEventListener("click", function(ev){ if(ev.target === root) close_(); });
+    document.addEventListener("keydown", function(ev){
+      if(ev.key === "Escape" && root.style.display === "flex") close_();
+    });
+    var opener = $wl("wlOpenClosed");
+    if(opener) opener.addEventListener("click", function(){ open_(); });
+  });
+
+  window.sdWaitlistOpen = open_;
+})();
+</script>
+
 </body>
 </html>

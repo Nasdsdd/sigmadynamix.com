@@ -869,29 +869,19 @@ document.addEventListener("DOMContentLoaded", function(){
 
 <script>
 /* ══ LISTE D'ATTENTE ══════════════════════════════════════════════════
-   Un seul envoi FormSubmit par inscription :
-     1. notification a WL_EMAIL (nouvelle personne sur la liste)
-     2. accuse de reception automatique au candidat (_autoresponse)
+   La fonction Supabase « waitlist » fait tout : elle enregistre l'adresse
+   dans public.waitlist, envoie l'accuse de reception au candidat et
+   previent l'equipe (voir supabase/INSTALLATION_waitlist.txt).
+   Tant qu'elle n'est pas deployee, l'adresse est au moins consignee dans
+   la table events (event = waitlist_joined_nomail), sans aucun mail.
    Aucune dependance, aucun script externe.                            */
 (function(){
   var WL_EMAIL = "support@sigmadynamix.com";
-  var WL_URL   = "https://formsubmit.co/" + WL_EMAIL;   /* envoi par formulaire, pas en AJAX : FormSubmit ne repond pas aux requetes CORS */
+  var WL_FN    = "https://jkpycxekmljbomkdhfhc.supabase.co/functions/v1/waitlist";
   var WL_KEY   = "sd_waitlist_v1";
-  /* enregistrement de l'inscription cote Supabase : reponse lisible,
-     donc c'est elle qui confirme, les mails partent en parallele.   */
-  var WL_DB    = "https://jkpycxekmljbomkdhfhc.supabase.co/rest/v1/events";
+  var WL_DB    = "https://jkpycxekmljbomkdhfhc.supabase.co/rest/v1/events";  /* filet de secours */
   var WL_DBKEY = "sb_publishable_T1pafKvZ69IHji77doaGSw_3JTsSQS9";
   var WL_RE    = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
-  var WL_REPLY =
-    "Thank you for your interest in Sigma Dynamix.\n\n" +
-    "You are now on the waiting list for the Futures Operator desk. " +
-    "We are not recruiting at the moment. When the next hiring window opens, " +
-    "you will receive the link to the online assessment at this address, " +
-    "before it is announced publicly.\n\n" +
-    "Nothing else is needed from you for now.\n\n" +
-    "Sigma Dynamix\n" +
-    "support@sigmadynamix.com";
-
   var root, form, input, btn, btnLabel, msg, lead, sending = false;
 
   function $(id){ return document.getElementById(id); }
@@ -937,84 +927,37 @@ document.addEventListener("DOMContentLoaded", function(){
 
 
 
-  /* Ligne dans la table events : event = waitlist_joined, adresse dans
-     utm_content. Requete CORS acceptee par Supabase, donc le code de
-     reponse est lisible et sert de confirmation.                        */
+  /* Inscription : la fonction waitlist enregistre l'adresse, envoie l'accuse
+     de reception au candidat et previent l'equipe. Content-type simple et cle
+     dans l'URL : requete « simple » pour le navigateur, donc aucun preflight. */
+  function joinList(mail){
+    try {
+      return fetch(WL_FN + "?apikey=" + encodeURIComponent(WL_DBKEY), {
+        method : "POST",
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        body   : JSON.stringify({ email: mail,
+                                  source: "sigmadynamix.com" + location.pathname })
+      }).then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(d){
+          return !!(d && d.ok);
+        });
+      }).catch(function(){ return false; });
+    } catch(e){ return Promise.resolve(false); }
+  }
+
+  /* Filet de secours tant que la fonction n'est pas deployee : on garde au
+     moins l'adresse dans la table events, aucun mail ne part alors.       */
   function recordRow(mail){
     try {
       return fetch(WL_DB, {
         method : "POST",
         headers: { "Content-Type": "application/json", apikey: WL_DBKEY,
                    Authorization: "Bearer " + WL_DBKEY, Prefer: "return=minimal" },
-        body   : JSON.stringify({ event: "waitlist_joined", utm_content: mail,
+        body   : JSON.stringify({ event: "waitlist_joined_nomail", utm_content: mail,
                                   page: location.pathname })
       }).then(function(r){ return r.status >= 200 && r.status < 300; })
         .catch(function(){ return false; });
     } catch(e){ return Promise.resolve(false); }
-  }
-
-  /* Envoi par formulaire classique dans une iframe cachee : aucune requete
-     CORS, donc rien a autoriser cote FormSubmit. Le navigateur poste le
-     formulaire, FormSubmit envoie les deux mails puis redirige l'iframe
-     vers _next, ce qui nous sert d'accuse de reception.                 */
-  function sendForm(mail, onDone){
-    var name   = "wlSink" + Date.now();
-    var frame  = document.createElement("iframe");
-    frame.name = name;
-    frame.setAttribute("aria-hidden", "true");
-    frame.style.cssText = "position:absolute;width:0;height:0;border:0;left:-9999px";
-    document.body.appendChild(frame);
-
-    var form    = document.createElement("form");
-    form.action = WL_URL;
-    form.method = "POST";
-    form.target = name;
-    form.style.display = "none";
-    form.setAttribute("accept-charset", "UTF-8");
-
-    var fields = {
-      email         : mail,
-      _subject      : "Waiting list : new operator candidate",
-      _template     : "box",
-      _captcha      : "false",
-      _autoresponse : WL_REPLY,
-      _next         : "https://sigmadynamix.com/?waitlist=ok",
-      source        : "sigmadynamix.com" + location.pathname
-    };
-    Object.keys(fields).forEach(function(k){
-      var i = document.createElement("input");
-      i.type = "hidden"; i.name = k; i.value = fields[k];
-      form.appendChild(i);
-    });
-    document.body.appendChild(form);
-
-    var posted = false, settled = false, grace = null;
-    function finish(ok){
-      if(settled) return;
-      settled = true;
-      clearTimeout(timer);
-      if(grace) clearTimeout(grace);
-      setTimeout(function(){
-        if(form.parentNode)  form.parentNode.removeChild(form);
-        if(frame.parentNode) frame.parentNode.removeChild(frame);
-      }, 1500);
-      onDone(ok);
-    }
-    var timer = setTimeout(function(){ finish(false); }, 12000);
-
-    /* FormSubmit renvoie l'iframe vers _next une fois les mails partis :
-       cette page est sur notre domaine, donc lisible, et c'est la seule
-       confirmation fiable. Une page restee chez FormSubmit, ou une page
-       d'erreur du navigateur, ne prouve rien : on ne valide pas.         */
-    frame.addEventListener("load", function(){
-      if(!posted || settled) return;
-      var here = "";
-      try { here = frame.contentWindow.location.href || ""; } catch(e){ here = ""; }
-      if(here && here.indexOf("waitlist=ok") !== -1) finish(true);
-    });
-
-    posted = true;
-    form.submit();
   }
 
   function submit(ev){
@@ -1031,27 +974,24 @@ document.addEventListener("DOMContentLoaded", function(){
     if(btnLabel) btnLabel.textContent = "Sending...";
     if(msg) msg.classList.add("hidden");
 
-    var answered = false, pending = 2, anyOk = false;
-    function resolve(ok){
-      pending--;
-      if(ok) anyOk = true;
-      if(answered) return;
-      if(anyOk || pending === 0){
-        answered = true;
-        if(anyOk){
-          save(mail);
-          done(mail);
-          show("You are on the list. A confirmation email is on its way.", "ok");
-        } else {
-          show("We could not register you just now. Please write to " + WL_EMAIL + ".", "err");
-        }
-        sending = false;
-        if(btn) btn.disabled = false;
-        if(btnLabel) btnLabel.textContent = "Join the waitlist";
+    function settle(ok, mailed){
+      if(ok){
+        save(mail);
+        done(mail);
+        show(mailed ? "You are on the list. A confirmation email is on its way."
+                    : "You are on the list. We will be in touch at this address.", "ok");
+      } else {
+        show("We could not register you just now. Please write to " + WL_EMAIL + ".", "err");
       }
+      sending = false;
+      if(btn) btn.disabled = false;
+      if(btnLabel) btnLabel.textContent = "Join the waitlist";
     }
-    recordRow(mail).then(resolve);
-    sendForm(mail, resolve);
+
+    joinList(mail).then(function(ok){
+      if(ok) { settle(true, true); return; }
+      recordRow(mail).then(function(stored){ settle(stored, false); });
+    });
   }
 
   document.addEventListener("DOMContentLoaded", function(){

@@ -1,0 +1,108 @@
+Sigma Dynamix · INSTALLATION de la fonction send-reminders
+==========================================================
+Relance automatique des candidats qui ont recu leur lien d'assessment
+mais n'ont jamais passe le test. Trois rappels : +4 h, +24 h, +72 h.
+
+Prerequis : la table public.leads existe deja (leads.sql) et la fonction
+send-link y ecrit chaque candidature avec son lien personnel.
+
+
+ETAPE 1 — colonnes de suivi
+---------------------------
+Supabase > SQL Editor > coller et executer le contenu de reminders.sql.
+Ajoute reminders_sent, last_reminder_at et reminder_stop a public.leads.
+
+
+ETAPE 2 — deployer la fonction
+------------------------------
+Si le CLI n'est pas installe :   brew install supabase/tap/supabase
+Puis, une seule fois :           supabase link --project-ref jkpycxekmljbomkdhfhc
+
+Depuis le dossier du depot :
+
+  cd "/Users/n.atp/Documents/Business & investments/Sigma Dynamix/23 - Website/Github depositary/sigmadynamix.com"
+
+
+  supabase functions deploy send-reminders --no-verify-jwt
+
+Le --no-verify-jwt est necessaire : l'appel vient de pg_cron, pas d'un
+utilisateur connecte. L'acces est protege par l'en-tete x-cron-secret.
+
+
+ETAPE 3 — secrets
+-----------------
+Generer le secret SANS le faire passer par une conversation :
+
+  openssl rand -hex 32
+
+Copier le resultat, puis :
+
+  supabase secrets set CRON_SECRET="<coller ici>"
+
+RESEND_API_KEY et MAIL_FROM sont deja en place pour send-link, la fonction
+les reutilise. Verifier avec :
+
+  supabase secrets list
+
+
+ETAPE 4 — essai a blanc, AVANT toute programmation
+---------------------------------------------------
+Remplacer <SECRET> par le secret de l etape 3, puis :
+
+  curl -s -X POST \
+    "https://jkpycxekmljbomkdhfhc.supabase.co/functions/v1/send-reminders?dry=1" \
+    -H "x-cron-secret: <SECRET>"
+
+Avec dry=1 AUCUN mail ne part. La reponse liste qui serait relance et a
+quel rappel. Verifier cette liste avant de passer a l'etape suivante :
+au premier passage reel, tous les candidats en attente des 14 derniers
+jours recevront leur premier rappel d'un coup.
+
+
+ETAPE 5 — appel horaire
+-----------------------
+Supabase > SQL Editor :
+
+  create extension if not exists pg_cron;
+  create extension if not exists pg_net;
+
+  select cron.schedule(
+    'sigma-send-reminders', '7 * * * *',
+    $$
+    select net.http_post(
+      url     := 'https://jkpycxekmljbomkdhfhc.supabase.co/functions/v1/send-reminders',
+      headers := '{"Content-Type":"application/json","x-cron-secret":"<SECRET>"}'::jsonb
+    );
+    $$
+  );
+
+Minute 7 plutot que 0 : les taches planifiees s'accumulent a l'heure pile.
+
+Pour arreter :    select cron.unschedule('sigma-send-reminders');
+Pour verifier :   select * from cron.job;
+                  select * from cron.job_run_details order by start_time desc limit 10;
+
+
+SUIVI
+-----
+  select to_char(l.created_at at time zone 'Europe/Paris','DD/MM HH24:MI') as candidature,
+         l.name, l.email, l.country, l.reminders_sent,
+         to_char(l.last_reminder_at at time zone 'Europe/Paris','DD/MM HH24:MI') as derniere_relance,
+         exists(select 1 from public.result_mails r
+                where lower(r.email) = lower(l.email)) as test_termine
+  from public.leads l
+  where l.email_status = 'sent'
+  order by l.created_at desc limit 50;
+
+
+GARDE-FOUS DEJA DANS LE CODE
+----------------------------
+- 3 rappels maximum par candidat, puis plus jamais.
+- Aucun rappel a quelqu'un qui a terminé son test (ligne dans result_mails).
+- Aucun rappel a une candidature de plus de 14 jours.
+- Jamais deux rappels a moins de 3 h d'intervalle pour la meme adresse.
+- Une seule relance par adresse et par passage, meme si la personne a
+  plusieurs candidatures.
+- Le lien doit commencer par https://sigmadynamix.com/assessment/?k=
+- Pour exclure quelqu'un a la main :
+    update public.leads set reminder_stop = true where lower(email) = lower('x@y.com');

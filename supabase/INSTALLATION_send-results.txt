@@ -1,0 +1,42 @@
+SIGMA DYNAMIX · MAILS D'ÉQUIPE PAR RESEND (send-results + send-link v2)
+
+Pourquoi
+  Depuis le 22/10, FormSubmit ne délivrait plus rien en production (ni « New lead » ni
+  « Assessment results »), sans laisser de trace. Les mails d'équipe partent maintenant par
+  Resend, comme le lien envoyé aux candidats, et chaque envoi de résultats est enregistré.
+  FormSubmit reste dans la page, mais seulement en secours si la fonction ne répond pas :
+  jamais de doublon.
+
+1. TABLE
+   Supabase > SQL Editor > colle le contenu de result_mails.sql > Run.
+
+2. FONCTION send-results (nouvelle)
+   Edge Functions > Deploy a new function > Via Editor > nom : send-results
+   Colle functions/send-results/index.ts > Deploy.
+   Puis DÉCOCHE « Verify JWT » dans les réglages de la fonction.
+   Aucun nouveau secret obligatoire (RESEND_API_KEY est déjà là). Facultatif :
+     RESULTS_EMAIL = destinataire (support@sigmadynamix.com par défaut)
+     RESULTS_CC    = copie (nicolas.a@sigmadynamix.com par défaut, « off » pour aucune)
+
+3. FONCTION send-link (mise à jour)
+   Edge Functions > send-link > Code > remplace par functions/send-link/index.ts > Deploy.
+   Re-DÉCOCHE « Verify JWT » (la case se recoche à chaque redéploiement).
+   Elle t'envoie maintenant un mail « New lead » par contact, sur support@ par défaut.
+   Si tu as un secret NOTIFY_EMAIL, il sert de destinataire ; NOTIFY_EMAIL = off coupe la copie.
+
+4. TEST
+   curl -s -X POST "https://jkpycxekmljbomkdhfhc.supabase.co/functions/v1/send-results" \
+     -H "Content-Type: application/json" -d '{}'
+   Réponse attendue : {"ok":false,"error":"bad_report"}  (la fonction est en ligne).
+   Après le prochain candidat :
+     select created_at, name, email, build, usd, status, error
+     from public.result_mails order by created_at desc limit 10;
+   status = sent : le mail est parti. failed : la colonne error donne la raison.
+
+Contenu du mail de résultats
+  Objet « Assessment results · $X · Prénom Nom », résumé (résultat net, win rate, trades,
+  signaux manqués, réaction, score, sessions, réponses) et le rapport complet en pièce jointe
+  JSON, à ouvrir dans le visualiseur de trades. Répondre au mail écrit au candidat.
+
+Protections : rapport valide exigé, 500 Ko max, 3 mails par candidat sur 24 h,
+10 par adresse IP sur 1 h.

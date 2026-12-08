@@ -1,0 +1,72 @@
+SIGMA DYNAMIX · LISTE D'ATTENTE (fonction waitlist)
+
+Ce que ça fait
+  Quand les candidatures sont fermées, le site affiche un bouton « Join the waitlist »
+  (carte Careers de la page d'accueil, et écran « Applications are closed » de l'assessment).
+  La personne saisit son adresse dans une petite fenêtre et valide.
+  L'adresse est enregistrée dans la table public.waitlist, la personne reçoit un accusé
+  de réception depuis recruitment@sigmadynamix.com, et tu reçois un mail « Waiting list ».
+  À la réouverture, la liste des adresses à inviter est une requête (voir waitlist.sql).
+
+Tant que ce n'est pas installé
+  La page bascule sur un enregistrement de secours dans la table public.events
+  (event = waitlist_joined_nomail) : personne n'est perdu, mais aucun mail ne part,
+  ni au candidat ni à toi. Pour voir ces inscriptions de secours :
+    select * from public.events where event like 'waitlist_joined%' order by id desc;
+
+Le logo de l'en-tête
+  Les mails chargent https://sigmadynamix.com/assets/logo-email.png depuis le site.
+  Ce fichier doit donc être poussé sur GitHub Pages, sinon l'image ne s'affiche pas
+  (le reste du mail, lui, s'affiche normalement).
+
+Clair et sombre
+  Un seul rendu, le bleu nuit de la marque, quel que soit le thème du client.
+  Trois verrous empêchent les clients de repeindre les couleurs :
+    · les balises color-scheme « dark » : Apple Mail, iOS et Gmail savent que le
+      mail est déjà sombre et n'inversent rien ;
+    · chaque fond est posé deux fois, en attribut bgcolor et en style ;
+    · les sélecteurs [data-ogsc] et [data-ogsb] remettent les couleurs d'origine
+      dans Outlook en mode sombre, qui ignore le reste.
+  Le même gabarit est utilisé par send-link, send-reminders et waitlist : toute
+  retouche de l'en-tête ou du pied est à reporter dans les trois fichiers.
+
+Prérequis
+  Resend doit déjà être configuré (c'est le cas si la fonction send-link envoie les liens
+  d'assessment). La fonction waitlist réutilise exactement les mêmes secrets, il n'y a
+  donc rien à créer côté Resend.
+
+1. SUPABASE · TABLE
+   SQL Editor > colle le contenu de waitlist.sql > Run.
+
+2. SUPABASE · SECRETS
+   Rien à faire si send-link est déjà installé. Sinon, Edge Functions > Secrets :
+     RESEND_API_KEY = re_...                         (obligatoire)
+     NOTIFY_EMAIL   = support@sigmadynamix.com       (facultatif : un mail par inscription)
+     MAIL_FROM      = Sigma Dynamix <recruitment@sigmadynamix.com>   (facultatif, valeur par défaut)
+
+3. SUPABASE · FONCTION
+   Edge Functions > Deploy a new function > Via Editor > nom : waitlist
+   Colle le contenu de functions/waitlist/index.ts > Deploy.
+   Puis dans les réglages de la fonction : DÉCOCHE « Verify JWT » (« Enforce JWT verification »).
+   Attention : cette case se recoche à chaque redéploiement depuis le tableau de bord.
+   En ligne de commande :
+     supabase functions deploy waitlist --no-verify-jwt --project-ref jkpycxekmljbomkdhfhc
+
+4. TEST
+   Ouvre https://sigmadynamix.com, clique « Join the waitlist », mets ton adresse.
+   Le message vert doit s'afficher et les deux mails arriver en moins d'une minute.
+   Si le mail n'arrive pas alors que la ligne est enregistrée :
+     select email, email_status, email_error from public.waitlist order by created_at desc limit 5;
+   La colonne email_error donne la raison (clé absente, domaine non vérifié, etc.).
+
+5. À LA RÉOUVERTURE DES CANDIDATURES
+   select distinct email from public.waitlist order by email;
+   Ces adresses sont à prévenir avant l'annonce publique, c'est ce que promet le mail.
+
+Protections intégrées
+  · Adresse validée côté page et côté fonction.
+  · 3 inscriptions maximum par adresse sur 24 h, 20 par adresse IP sur 1 h.
+  · Une adresse déjà inscrite trois fois reçoit quand même le message de confirmation
+    à l'écran, sans nouveau mail : pas de relais de spam possible.
+  · La fonction n'envoie jamais rien d'autre que ce texte, à l'adresse saisie :
+    elle ne peut pas servir à envoyer des mails arbitraires.

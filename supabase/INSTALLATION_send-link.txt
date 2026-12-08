@@ -1,0 +1,57 @@
+SIGMA DYNAMIX · ENVOI DU LIEN D'ÉVALUATION PAR MAIL (fonction send-link)
+
+Ce que ça fait
+  Le formulaire de l'assessment (bouton « Send me the link ») envoie au candidat un mail
+  depuis recruitment@sigmadynamix.com avec son lien personnel (bouton « Start the assessment »).
+  Le lien contient son identité et ses réponses : en l'ouvrant sur un ordinateur, il arrive
+  directement sur la page « Good, a few things to know », puis la démo et le test.
+  Chaque contact est enregistré dans la table public.leads, et tu reçois un mail « New lead ».
+  Le rapprochement contact / résultats se fait par l'adresse e-mail.
+
+Tant que ce n'est pas installé
+  Le candidat voit « We could not send the email right now » et reste sur le formulaire.
+  Tu reçois quand même chaque contact par mail sur support@ (copie via FormSubmit),
+  avec son lien personnel, pour pouvoir le lui envoyer à la main.
+
+1. RESEND (service d'envoi de mails, gratuit jusqu'à 3 000 mails par mois)
+   a. Crée un compte sur https://resend.com
+   b. Domains > Add Domain > sigmadynamix.com (région Ireland, eu-west-1).
+   c. Resend affiche des enregistrements DNS (MX et TXT sur « send », TXT DKIM « resend._domainkey »).
+      Ajoute-les chez le gestionnaire DNS de sigmadynamix.com, puis clique « Verify DNS Records ».
+      La vérification prend de quelques minutes à quelques heures.
+   d. API Keys > Create API Key > permission « Sending access », domaine sigmadynamix.com.
+      Copie la clé (elle commence par re_), elle ne s'affiche qu'une fois.
+
+2. SUPABASE · TABLE
+   SQL Editor > colle le contenu de leads.sql > Run.
+
+3. SUPABASE · SECRETS
+   Edge Functions > Secrets (ou Project Settings > Edge Functions) > ajoute :
+     RESEND_API_KEY = re_...                         (obligatoire)
+     NOTIFY_EMAIL   = support@sigmadynamix.com       (facultatif : un mail par nouveau contact)
+     MAIL_FROM      = Sigma Dynamix <recruitment@sigmadynamix.com>   (facultatif, valeur par défaut)
+
+4. SUPABASE · FONCTION
+   Edge Functions > Deploy a new function > Via Editor > nom : send-link
+   Colle le contenu de functions/send-link/index.ts > Deploy.
+   Puis dans les réglages de la fonction : DÉCOCHE « Verify JWT » (« Enforce JWT verification »).
+   Attention : cette case se recoche à chaque redéploiement depuis le tableau de bord.
+   En ligne de commande, l'équivalent est :
+     supabase functions deploy send-link --no-verify-jwt --project-ref jkpycxekmljbomkdhfhc
+
+5. TEST
+   Ouvre https://sigmadynamix.com/assessment/, remplis le formulaire avec ton adresse.
+   L'écran doit dire « Check your inbox » et le mail arriver en moins d'une minute.
+   Si la page affiche « We could not send the email right now », l'envoi a échoué :
+     select email, email_status, email_error from public.leads order by created_at desc limit 5;
+   La colonne email_error donne la raison (clé absente, domaine non vérifié, etc.).
+
+6. SUIVI DES CONVERSIONS
+   Requête en bas de leads.sql : liste des contacts, statut du mail et statut du test
+   (vide = pas commencé, started = commencé, submitted = terminé).
+
+Protections intégrées
+  · Seuls les liens personnels vers sigmadynamix.com/assessment/ sont acceptés, et le lien doit
+    correspondre à l'adresse saisie : la fonction ne peut pas servir à envoyer du spam.
+  · 3 envois maximum par adresse sur 24 h, 20 par adresse IP sur 1 h.
+  · Un candidat qui a perdu le mail peut remplir le formulaire à nouveau : le mail repart.

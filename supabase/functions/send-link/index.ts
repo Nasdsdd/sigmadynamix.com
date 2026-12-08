@@ -89,8 +89,8 @@ function shell(m: Mail) {
 <tr><td style="padding:28px 32px 0">
   <a href="${SITE}" style="text-decoration:none">
     <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-      <td width="46" style="width:46px">
-        <img src="${LOGO}" width="46" height="46" alt="Sigma Dynamix" style="display:block;border:0;outline:none;border-radius:11px">
+      <td width="38" style="width:38px">
+        <img src="${LOGO}" width="38" height="38" alt="Sigma Dynamix" style="display:block;border:0;outline:none;border-radius:9px">
       </td>
       <td style="padding-left:13px">
         <div class="sd-name" style="font:700 15px/1.15 Arial,Helvetica,sans-serif;letter-spacing:.07em;color:#E9EEF8">SIGMA DYNAMIX</div>

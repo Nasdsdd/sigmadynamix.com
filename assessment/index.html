@@ -4469,15 +4469,34 @@ function shuffledRoster(seed){
 window.addEventListener("DOMContentLoaded", async ()=>{
   /* ══ FENÊTRE DE RECRUTEMENT ═══════════════════════════════════════════
      false → les visiteurs sans invitation voient l'écran « fermé ».
-     Les liens nominatifs (?t=…) continuent de fonctionner : une invitation
-     déjà envoyée ne doit jamais être invalidée par la fermeture du site.
-     Mettre HIRING_LOCK_ALL à true pour bloquer aussi les liens nominatifs. */
-  const HIRING_OPEN     = false;  /* campagne fermee : seuls les liens nominatifs (?t=) passent */
+     Passent quand même : les jetons d'invitation (?t=…), les liens personnels
+     envoyés par mail (?k=…) et les codes d'invitation ci-dessous (?invite=…).
+     Une invitation déjà envoyée ne doit jamais être invalidée par la fermeture.
+     Mettre HIRING_LOCK_ALL à true pour tout bloquer, sans exception.
+
+     INVITE_CODES : codes d'invitation individuels, valeur = date de fin
+     (AAAA-MM-JJ incluse) ou null pour un accès permanent. Le code n'ouvre que
+     l'accès à la plateforme : le candidat remplit ensuite le formulaire et
+     passe le test normalement, rien n'est envoyé au serveur d'évaluation. */
+  const HIRING_OPEN     = false;  /* campagne fermee : seules les invitations passent */
   const HIRING_LOCK_ALL = false;
+  const INVITE_CODES    = {
+    "NA-2026-12": "2026-12-31",   // invitation individuelle, decembre 2026
+  };
+
+  function inviteCodeOk(raw){
+    const code = String(raw || "").trim().toUpperCase();
+    if(!code || !(code in INVITE_CODES)) return false;
+    const until = INVITE_CODES[code];
+    if(until === null) return true;
+    const end = new Date(until + "T23:59:59.999");
+    return !isNaN(end) && Date.now() <= end.getTime();
+  }
 
   if(!HIRING_OPEN){
     const q = new URLSearchParams(location.search);
-    const hasInvite = !!(q.get("t") || q.get("token") || "").trim();
+    const hasInvite = !!(q.get("t") || q.get("token") || q.get("k") || "").trim()
+                   || inviteCodeOk(q.get("invite"));
     if(HIRING_LOCK_ALL || !hasInvite){
       $("stageClosed").classList.remove("hidden");
       sdTrack("page_view", { stage: "closed" });

@@ -19,15 +19,14 @@ const esc = (s: unknown) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
 /* ── Gabarit commun des mails ─────────────────────────────────────────────
-   Un seul rendu, le bleu nuit de la marque, en theme clair comme en sombre.
-   Trois verrous pour que les clients ne repeignent pas les couleurs :
-     · color-scheme dark : Apple Mail, iOS et Gmail savent que le mail est
-       deja sombre et n'inversent rien ;
-     · chaque fond est pose deux fois, en attribut bgcolor et en style, ce
-       qui survit aux reecritures les plus agressives ;
-     · les selecteurs [data-ogsc] et [data-ogsb] remettent les couleurs
-       d'origine dans Outlook en mode sombre, qui ignore le reste.
-   Le logo est pose sur une pastille foncee et renvoie vers le site.        */
+   Base claire, choisie apres essais : Outlook repeint systematiquement les
+   fonds sombres (et ignore les images de fond en CSS), alors qu'il laisse
+   un mail clair intact en theme clair et le convertit proprement en theme
+   sombre. L'identite tient au logo, au bleu de la marque et a la mise en page.
+   Les clients qui lisent prefers-color-scheme (Apple Mail, iOS, Gmail)
+   recoivent la vraie version sombre de la marque, et [data-ogsc] rattrape
+   Outlook sur le web. Le logo est pose sur une pastille foncee, lisible
+   dans les deux cas, et renvoie vers le site.                              */
 type Mail = {
   kicker: string;                       // ligne sous SIGMA DYNAMIX
   title: string;                        // deja echappe
@@ -40,66 +39,65 @@ type Mail = {
 
 const SITE = "https://sigmadynamix.com";
 const LOGO = SITE + "/assets/logo-email.png";
-/* Fonds poses aussi en image : les clients qui repeignent les couleurs
-   (nouvel Outlook en mode sombre) ne touchent pas aux images de fond.  */
-const BG_VOID  = SITE + "/assets/mail-bg-void.png";
-const BG_PANEL = SITE + "/assets/mail-bg-panel.png";
-const BG_CHIP  = SITE + "/assets/mail-bg-chip.png";
 
 function shell(m: Mail) {
   const rows = (m.rows || []).map((r, i, a) =>
-    `<tr><td class="sd-li" style="padding:${i === 0 ? "14px" : "4px"} 0 ${i === a.length - 1 ? "14px" : "4px"};font:14px/1.6 Arial,Helvetica,sans-serif;color:#E9EEF8">${r}</td></tr>`).join("");
+    `<tr><td class="sd-li" style="padding:${i === 0 ? "14px" : "4px"} 0 ${i === a.length - 1 ? "14px" : "4px"};font:14px/1.6 Arial,Helvetica,sans-serif;color:#1B2742">${r}</td></tr>`).join("");
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark">
-<meta name="supported-color-schemes" content="dark">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
 <style>
-  :root { color-scheme: dark; supported-color-schemes: dark; }
-  /* Outlook en mode sombre : on remet le bleu nuit et les textes clairs */
+  :root { color-scheme: light dark; supported-color-schemes: light dark; }
+  @media (prefers-color-scheme: dark) {
+    .sd-bg   { background:#080C17 !important; }
+    .sd-card { background:#0F1728 !important; border-color:#22304A !important; }
+    .sd-h1, .sd-li, .sd-name { color:#E9EEF8 !important; }
+    .sd-tx   { color:#93A2BD !important; }
+    .sd-rule { border-color:#22304A !important; }
+    .sd-ft   { color:#6B7A95 !important; }
+    .sd-a    { color:#4F8CFF !important; }
+  }
   [data-ogsc] .sd-bg,   [data-ogsb] .sd-bg   { background:#080C17 !important; }
   [data-ogsc] .sd-card, [data-ogsb] .sd-card { background:#0F1728 !important; border-color:#22304A !important; }
-  [data-ogsc] .sd-chip, [data-ogsb] .sd-chip { background:#0B1223 !important; }
-  [data-ogsc] .sd-btn,  [data-ogsb] .sd-btn  { background:#0060F8 !important; }
   [data-ogsc] .sd-h1, [data-ogsc] .sd-li, [data-ogsc] .sd-name { color:#E9EEF8 !important; }
   [data-ogsc] .sd-tx   { color:#93A2BD !important; }
+  [data-ogsc] .sd-rule { border-color:#22304A !important; }
   [data-ogsc] .sd-ft   { color:#6B7A95 !important; }
   [data-ogsc] .sd-a    { color:#4F8CFF !important; }
-  [data-ogsc] .sd-kick { color:#4F8CFF !important; }
-  [data-ogsc] .sd-rule { border-color:#22304A !important; }
-  [data-ogsc] .sd-btn a { color:#ffffff !important; }
 </style>
 </head>
-<body class="sd-bg" style="margin:0;padding:0;background:#080C17">
-<table role="presentation" class="sd-bg" width="100%" cellpadding="0" cellspacing="0" bgcolor="#080C17" background="${BG_VOID}" style="background:#080C17 url('${BG_VOID}') repeat;padding:32px 12px">
+<body class="sd-bg" style="margin:0;padding:0;background:#F3F5F9">
+<table role="presentation" class="sd-bg" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F3F5F9" style="background:#F3F5F9;padding:32px 12px">
 <tr><td align="center">
-<table role="presentation" class="sd-card" width="100%" cellpadding="0" cellspacing="0" bgcolor="#0F1728" background="${BG_PANEL}" style="max-width:560px;background:#0F1728 url('${BG_PANEL}') repeat;border:1px solid #22304A;border-radius:14px">
+<table role="presentation" class="sd-card" width="100%" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="max-width:560px;background:#FFFFFF;border:1px solid #E3E8F2;border-radius:14px">
 <tr><td style="padding:28px 32px 0">
   <a href="${SITE}" style="text-decoration:none">
     <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-      <td class="sd-chip" width="44" height="44" align="center" valign="middle" bgcolor="#0B1223" background="${BG_CHIP}" style="width:44px;height:44px;background:#0B1223 url('${BG_CHIP}') repeat;border-radius:10px">
+      <td class="sd-chip" width="44" height="44" align="center" valign="middle" bgcolor="#0B1223" style="width:44px;height:44px;background:#0B1223;border-radius:10px">
         <img src="${LOGO}" width="21" height="23" alt="Sigma Dynamix" style="display:block;border:0;outline:none">
       </td>
       <td style="padding-left:13px">
-        <div class="sd-name" style="font:700 15px/1.15 Arial,Helvetica,sans-serif;letter-spacing:.07em;color:#E9EEF8">SIGMA DYNAMIX</div>
-        <div class="sd-kick" style="margin-top:5px;font:600 10.5px/1 'Courier New',Courier,monospace;letter-spacing:.2em;color:#4F8CFF">${m.kicker}</div>
+        <div class="sd-name" style="font:700 15px/1.15 Arial,Helvetica,sans-serif;letter-spacing:.07em;color:#0B1223">SIGMA DYNAMIX</div>
+        <div class="sd-kick" style="margin-top:5px;font:600 10.5px/1 'Courier New',Courier,monospace;letter-spacing:.2em;color:#0060F8">${m.kicker}</div>
       </td>
     </tr></table>
   </a>
 </td></tr>
 <tr><td style="padding:26px 32px 8px;font-family:Arial,Helvetica,sans-serif">
-<h1 class="sd-h1" style="margin:0 0 14px;font:600 23px/1.3 Arial,Helvetica,sans-serif;color:#E9EEF8">${m.title}</h1>
-<p class="sd-tx" style="margin:0 0 22px;font:15px/1.6 Arial,Helvetica,sans-serif;color:#93A2BD">${m.lead}</p>
+<h1 class="sd-h1" style="margin:0 0 14px;font:600 23px/1.3 Arial,Helvetica,sans-serif;color:#0B1223">${m.title}</h1>
+<p class="sd-tx" style="margin:0 0 22px;font:15px/1.6 Arial,Helvetica,sans-serif;color:#49597A">${m.lead}</p>
 ${m.cta ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td class="sd-btn" bgcolor="#0060F8" style="border-radius:10px;background:#0060F8">
 <a href="${m.cta.url}" style="display:inline-block;padding:14px 26px;font:600 15px Arial,Helvetica,sans-serif;color:#ffffff;text-decoration:none">${m.cta.label}</a>
 </td></tr></table>` : ""}
-${rows ? `<table role="presentation" class="sd-rule" width="100%" cellpadding="0" cellspacing="0" style="margin:26px 0 8px;border-top:1px solid #22304A">${rows}</table>` : ""}
-${m.note ? `<p class="sd-tx" style="margin:0 0 8px;font:13px/1.6 Arial,Helvetica,sans-serif;color:#93A2BD">${m.note}</p>` : ""}
-${m.foot ? `<p class="sd-ft" style="margin:14px 0 0;font:13px/1.6 Arial,Helvetica,sans-serif;color:#6B7A95">${m.foot}</p>` : ""}
+${rows ? `<table role="presentation" class="sd-rule" width="100%" cellpadding="0" cellspacing="0" style="margin:26px 0 8px;border-top:1px solid #E3E8F2">${rows}</table>` : ""}
+${m.note ? `<p class="sd-tx" style="margin:0 0 8px;font:13px/1.6 Arial,Helvetica,sans-serif;color:#49597A">${m.note}</p>` : ""}
+${m.foot ? `<p class="sd-ft" style="margin:14px 0 0;font:13px/1.6 Arial,Helvetica,sans-serif;color:#7C8AA3">${m.foot}</p>` : ""}
 </td></tr>
-<tr><td class="sd-ft sd-rule" style="padding:18px 32px 28px;font:12px/1.6 Arial,Helvetica,sans-serif;color:#6B7A95;border-top:1px solid #22304A">
-More about the desk, the Terminal and how we work: <a class="sd-a" href="${SITE}" style="color:#4F8CFF;text-decoration:none">sigmadynamix.com</a><br>
+<tr><td class="sd-ft sd-rule" style="padding:18px 32px 28px;font:12px/1.6 Arial,Helvetica,sans-serif;color:#7C8AA3;border-top:1px solid #E3E8F2">
+More about the desk, the Terminal and how we work: <a class="sd-a" href="${SITE}" style="color:#0060F8;text-decoration:none">sigmadynamix.com</a><br>
 Sigma Dynamix &middot; Questions? Just reply to this email or write to support@sigmadynamix.com
 </td></tr>
 </table></td></tr></table></body></html>`;

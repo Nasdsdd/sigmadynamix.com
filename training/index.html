@@ -980,10 +980,11 @@ const CONFIG = {
      Ajouter un acces = ajouter une ligne ici, puis pousser la page. */
   accessCodes: {
     "SIGMA":       null,          // permanent
-    "AS-NQ-3238":  null,          // Asmaa Saber, permanent, ouvert le 07/11/2026
+    // Fermes le 12/12/2026 (Nicolas) : date passee -> « code expired » a la connexion.
+    "AS-NQ-3238":  "2026-12-11",  // Asmaa Saber, ouvert le 07/11/2026, ferme le 12/12/2026
     "NOV26-YSR9":  "2026-12-06",  // code novembre, 1 mois, ouvert le 07/11/2026
     "NOV20-2SEM":  "2026-12-04",  // code 2 semaines, ouvert le 20/11/2026
-    "NOV28-2SEM":  "2026-12-12"   // code 2 semaines, ouvert le 28/11/2026
+    "NOV28-2SEM":  "2026-12-11"   // code 2 semaines, ouvert le 28/11/2026, ferme le 12/12/2026
   },
 
   /* v6.3 -- codes ADMIN : memes regles que les codes ci-dessus, et ils ouvrent en plus le

@@ -878,6 +878,9 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
       </div>
     </div>
     <div class="pbox" id="pauseBox">
+      <!-- v6.27 : mode Vol, le calcul est lance a la main par l'admin -->
+      <button id="btnVol" class="hidden" style="width:100%;background:var(--accent);border:none;color:#fff;border-radius:10px;padding:10px 0;font-size:13px;font-weight:600;cursor:pointer;margin-bottom:8px">▶ Start calculation</button>
+      <p id="volState" class="hidden" style="margin:0 0 8px;font:12px var(--mono);color:var(--muted);text-align:center"></p>
       <button id="btnSkip" style="width:100%;background:var(--panel2);border:1px solid var(--strong);color:var(--text);border-radius:10px;padding:10px 0;font-size:13px;font-weight:600;cursor:pointer;margin-bottom:8px">⏭ Next signal</button>
       <button id="btnPause">⏸ Pause</button>
       <label id="lvToggle" style="display:none"><input type="checkbox" id="lvShow" checked> Show levels on the charts</label>
@@ -2178,13 +2181,42 @@ function volCycle(c, price, D){
   return c.up && c.down;
 }
 function volStep(ms, price){
-  if(S.winOpen || S.winClosed || anyPos()){ S.volC = null; return; }
+  if(S.winOpen || S.winClosed || anyPos()){ S.volC = null; renderVol(); return; }
+  if(!S.volArmed) return;                          // le calcul n'a pas ete lance
   if(ms < S.volFrom) return;                       // avant l'heure de depart
-  if(!S.volC) S.volC = volReset(price);
+  if(!S.volC){ S.volC = volReset(price); renderVol(); }
   const D = (S.volTicks || 55) * TICKSZ;
   if(volCycle(S.volC, price, D)){
-    S.volC = null;
+    S.volC = null; S.volArmed = false;             // un signal, puis on relance a la main
     fireSignal({ t: ms, p: price, level: null, vol: true });
+  }
+  renderVol();
+}
+
+/* v6.27 : bouton et etat du calcul, visibles seulement en mode Vol */
+function renderVol(){
+  const btn = $("btnVol"), st = $("volState");
+  if(!btn || !st) return;
+  const actif = MODE === "test" && !!S.sessVol;
+  btn.classList.toggle("hidden", !actif);
+  st.classList.toggle("hidden", !actif);
+  if(!actif) return;
+  const libre = !S.winOpen && !S.winClosed && !anyPos();
+  btn.disabled = !libre || S.volArmed;
+  btn.textContent = S.volArmed ? "● Calculating…" : "▶ Start calculation";
+  const D = (S.volTicks || 55) * TICKSZ;
+  if(!S.volArmed){
+    st.textContent = libre ? "Vol " + (S.volTicks || 55) + " ticks · waiting for you"
+                           : "Vol " + (S.volTicks || 55) + " ticks · on hold";
+  } else if(!S.volC || S.price == null){
+    st.textContent = "Vol " + (S.volTicks || 55) + " ticks · starting";
+  } else if(S.volC.phase === 1){
+    const fait = Math.max(S.volC.hi - S.price, S.price - S.volC.lo);
+    st.textContent = "Step 1 · " + Math.round(Math.max(0, fait) / TICKSZ) + "/" + (S.volTicks || 55) + " ticks";
+  } else {
+    const d = S.volC.down ? "done" : Math.round(Math.max(0, S.volC.hi - S.price) / TICKSZ) + "/" + (S.volTicks || 55);
+    const u = S.volC.up   ? "done" : Math.round(Math.max(0, S.price - S.volC.lo) / TICKSZ) + "/" + (S.volTicks || 55);
+    st.textContent = "Step 2 · down " + d + " · up " + u;
   }
 }
 
@@ -2245,6 +2277,7 @@ function updateWindow(){
 }
 
 function setSignalUI(on){
+  renderVol();   // v6.27 : le bouton suit l'etat de l'autorisation
   const live = MODE === "test";
   const auth = on && !S.sigTaken;
   $("signalLamp").classList.toggle("go", auth);
@@ -5346,6 +5379,13 @@ function renderAdmin(){
     + (ADMIN.free ? " Free: no signal -- Buy / Sell whenever you want (one position at a time per slot); the session runs until the end of the day or End session."
        : ADMIN.orbOnly ? " ORB levels only: the authorizations come only from the ORB high and low (09:30-09:45); the other levels are not used." : "");
 }
+/* v6.27 : l'admin lance lui-meme chaque calcul, typiquement apres son trade */
+$("btnVol").addEventListener("click", () => {
+  if(!S.sessVol || S.winOpen || S.winClosed || anyPos()) return;
+  S.volArmed = true;
+  S.volC = S.price != null ? volReset(S.price) : null;
+  renderVol();
+});
 $("admMode").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; ADMIN.multi = b.dataset.v === "multi"; adminSave(); renderAdmin(); });
 $("admSig").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; ADMIN.orbOnly = b.dataset.v === "orb"; ADMIN.free = b.dataset.v === "free"; ADMIN.vol = b.dataset.v === "vol"; adminSave(); renderAdmin(); });   // v6.21 ; v6.26 : Free ; v6.27 : Vol
 $("admVol").addEventListener("change", e => {   // v6.27 : amplitude du cycle, en ticks
@@ -5368,7 +5408,7 @@ function applySessionSettings(admin){
   S.sessFree = on && ADMIN.free;   // v6.26
   S.sessVol  = on && ADMIN.vol && !ADMIN.free;   // v6.27
   S.volTicks = ADMIN.volTicks;
-  S.volC = null; S.volFrom = 0;
+  S.volC = null; S.volFrom = 0; S.volArmed = false;
   CONFIG.maxSlTicks = on ? Math.round(ADMIN.stopPts * 4) : DEFAULT_SL_TICKS;
 }
 /* barre des positions (mode Multi) : la case choisie recoit Buy / Sell / Close / SL / TP */

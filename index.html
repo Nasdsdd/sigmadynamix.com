@@ -405,8 +405,8 @@ tailwind.config = {
           <div class="flex flex-wrap items-center gap-3">
             <span id="careersBadge" class="rounded-full border border-green/30 bg-green/[0.08] px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-green">Open</span>
             <span class="num text-[13.5px] text-muted">Remote · US session hours</span>
-            <a id="careersWaitlist" href="mailto:support@sigmadynamix.com?subject=Futures%20Operator"
-               class="hidden text-[13.5px] font-medium text-blue underline decoration-blue/40 underline-offset-4 transition-colors duration-200 hover:text-link hover:decoration-link/50">Contact us</a>
+            <a id="careersWaitlist" href="mailto:support@sigmadynamix.com?subject=Waiting%20list%20%C2%B7%20Futures%20Operator"
+               class="hidden text-[13.5px] font-medium text-blue underline decoration-blue/40 underline-offset-4 transition-colors duration-200 hover:text-link hover:decoration-link/50">Contact us to join the waiting list</a>
           </div>
           <h3 class="disp tight mt-5 text-2xl font-semibold sm:text-3xl">Futures Operator</h3>
           <p class="mt-4 text-base leading-relaxed text-muted">
@@ -708,42 +708,6 @@ tailwind.config = {
 }
 </style>
 
-<!-- ══ LISTE D'ATTENTE ══ -->
-<div id="wlRoot" class="fixed inset-0 z-[120] hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="wlTitle">
-  <div class="w-full max-w-[460px] rounded-card border border-line bg-panel p-7 shadow-[0_30px_90px_rgba(0,0,0,0.55)] sm:p-8">
-    <div class="flex items-start justify-between gap-5">
-      <div>
-        <p class="font-mono text-[10.5px] uppercase tracking-[0.2em] text-blue">Futures Operator</p>
-        <h3 id="wlTitle" class="disp tight mt-2 text-xl font-semibold sm:text-2xl">Join the waitlist</h3>
-      </div>
-      <button id="wlClose" type="button" aria-label="Close" class="-mr-1 -mt-1 cursor-pointer rounded-ctl p-1.5 text-muted transition-colors duration-200 hover:bg-white/[0.06] hover:text-fg">
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
-    </div>
-    <p id="wlLead" class="mt-4 text-[14.5px] leading-relaxed text-muted">
-      Hiring is closed for now. Leave your email and you will receive the assessment
-      link as soon as the next window opens, before it is announced publicly.
-    </p>
-    <form id="wlForm" novalidate class="mt-6">
-      <label for="wlEmail" class="font-mono text-[10.5px] uppercase tracking-[0.16em] text-muted">Email</label>
-      <input id="wlEmail" name="email" type="email" autocomplete="email" placeholder="you@email.com"
-             class="mt-2 w-full rounded-ctl border border-strong bg-white/[0.03] px-3.5 py-3 text-[15px] text-fg outline-none transition-colors duration-200 focus:border-blue">
-      <!-- champ piege : invisible pour une personne, rempli par les robots -->
-      <div aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden">
-        <label for="wlCompany">Company website</label>
-        <input id="wlCompany" name="company_website" type="text" tabindex="-1" autocomplete="off">
-      </div>
-      <button id="wlSubmit" type="submit" class="mt-4 w-full cursor-pointer rounded-ctl bg-blue px-5 py-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#1A72FF] disabled:cursor-not-allowed disabled:opacity-40">
-        <span id="wlSubmitLabel">Join the waitlist</span>
-      </button>
-    </form>
-    <p id="wlMsg" class="mt-3 hidden text-[13.5px] leading-relaxed"></p>
-    <p class="mt-5 text-[11.5px] leading-relaxed text-muted/75">
-      This address is used only to tell you when recruitment reopens.
-    </p>
-  </div>
-</div>
-
 <script>
 /* ══ PÉRIODE DE RECRUTEMENT ═══════════════════════════════════════════
    Mettre à true pendant une campagne, false le reste du temps.
@@ -770,15 +734,12 @@ document.addEventListener("DOMContentLoaded", function(){
 
   var cta = document.getElementById("careersCta");
   if(cta){
-    cta.href = "#careers";
+    cta.href = "mailto:" + HIRING_CONTACT
+             + "?subject=" + encodeURIComponent("Futures Operator application");
     cta.removeAttribute("target");
     cta.removeAttribute("rel");
     var label = document.getElementById("careersCtaLabel");
-    if(label) label.textContent = "Join the waitlist";
-    cta.addEventListener("click", function(ev){
-      ev.preventDefault();
-      if(window.sdWaitlistOpen) window.sdWaitlistOpen();
-    });
+    if(label) label.textContent = "Contact us";
   }
 });
 
@@ -872,145 +833,6 @@ document.addEventListener("DOMContentLoaded", function(){
 })();
 </script>
 
-<script>
-/* ══ LISTE D'ATTENTE ══════════════════════════════════════════════════
-   La fonction Supabase « waitlist » fait tout : elle enregistre l'adresse
-   dans public.waitlist, envoie l'accuse de reception au candidat et
-   previent l'equipe (voir supabase/INSTALLATION_waitlist.txt).
-   Tant qu'elle n'est pas deployee, l'adresse est au moins consignee dans
-   la table events (event = waitlist_joined_nomail), sans aucun mail.
-   Aucune dependance, aucun script externe.                            */
-(function(){
-  var WL_EMAIL = "support@sigmadynamix.com";
-  var WL_FN    = "https://jkpycxekmljbomkdhfhc.supabase.co/functions/v1/waitlist";
-  var WL_KEY   = "sd_waitlist_v1";
-  var WL_DBKEY = "sb_publishable_T1pafKvZ69IHji77doaGSw_3JTsSQS9";
-  var WL_RE    = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
-  var root, form, input, btn, btnLabel, msg, lead, sending = false, openedAt = 0;
-
-  function $(id){ return document.getElementById(id); }
-
-  function saved(){
-    try { return localStorage.getItem(WL_KEY) || ""; } catch(e){ return ""; }
-  }
-  function save(mail){
-    try { localStorage.setItem(WL_KEY, mail); } catch(e){}
-  }
-
-  function show(text, kind){
-    if(!msg) return;
-    msg.textContent = text;
-    msg.style.color = kind === "ok"  ? "#3ECF8E"
-                    : kind === "err" ? "#EF4444" : "";
-    msg.classList.remove("hidden");
-  }
-
-  function done(mail, texte){
-    if(lead) lead.textContent = texte;
-    if(form) form.classList.add("hidden");
-  }
-
-  function open_(){
-    if(!root) return;
-    openedAt = Date.now();                /* sert au controle du temps de remplissage */
-    root.classList.remove("hidden");
-    root.style.display = "flex";
-    document.body.style.overflow = "hidden";
-    var already = saved();
-    if(already){ done(already, "You have already used this form with " + already
-                             + ". If you have not confirmed it yet, check your inbox."); }
-    else if(input){ setTimeout(function(){ input.focus(); }, 40); }
-  }
-
-  function close_(){
-    if(!root) return;
-    root.classList.add("hidden");
-    root.style.display = "";
-    document.body.style.overflow = "";
-  }
-
-
-
-  /* Inscription : la fonction waitlist enregistre l'adresse, envoie l'accuse
-     de reception au candidat et previent l'equipe. Content-type simple et cle
-     dans l'URL : requete « simple » pour le navigateur, donc aucun preflight. */
-  function joinList(mail){
-    try {
-      var trap = $("wlCompany");
-      return fetch(WL_FN + "?apikey=" + encodeURIComponent(WL_DBKEY), {
-        method : "POST",
-        headers: { "Content-Type": "text/plain;charset=UTF-8" },
-        body   : JSON.stringify({
-          email           : mail,
-          source          : "sigmadynamix.com" + location.pathname,
-          company_website : trap ? trap.value : "",   /* champ piege */
-          elapsed         : openedAt ? (Date.now() - openedAt) : 0
-        })
-      }).then(function(r){
-        return r.json().catch(function(){ return {}; }).then(function(d){
-          return d || {};
-        });
-      }).catch(function(){ return {}; });
-    } catch(e){ return Promise.resolve({}); }
-  }
-
-
-  function submit(ev){
-    if(ev) ev.preventDefault();
-    if(sending || !input) return;
-    var mail = (input.value || "").trim();
-    if(!WL_RE.test(mail)){
-      show("Please enter a valid email address.", "err");
-      input.focus();
-      return;
-    }
-    sending = true;
-    if(btn) btn.disabled = true;
-    if(btnLabel) btnLabel.textContent = "Sending...";
-    if(msg) msg.classList.add("hidden");
-
-    joinList(mail).then(function(d){
-      if(d && d.ok){
-        save(mail);
-        if(d.already && d.confirmed){
-          done(mail, "You are already on the list. We will email you at " + mail
-                   + " as soon as the next hiring window opens.");
-          show("This address is already registered.", "ok");
-        } else {
-          done(mail, "Almost there. We have just emailed " + mail
-                   + ": open it and click the link to join the list. The link is valid for 48 hours.");
-          show("Check your inbox and click the link to confirm.", "ok");
-        }
-      } else {
-        show("We could not register you just now. Please write to " + WL_EMAIL + ".", "err");
-      }
-      sending = false;
-      if(btn) btn.disabled = false;
-      if(btnLabel) btnLabel.textContent = "Join the waitlist";
-    });
-  }
-
-  document.addEventListener("DOMContentLoaded", function(){
-    root     = $("wlRoot");
-    form     = $("wlForm");
-    input    = $("wlEmail");
-    btn      = $("wlSubmit");
-    btnLabel = $("wlSubmitLabel");
-    msg      = $("wlMsg");
-    lead     = $("wlLead");
-    if(!root) return;
-    if(form) form.addEventListener("submit", submit);
-    var x = $("wlClose");
-    if(x) x.addEventListener("click", close_);
-    root.addEventListener("click", function(ev){ if(ev.target === root) close_(); });
-    document.addEventListener("keydown", function(ev){
-      if(ev.key === "Escape" && root.style.display === "flex") close_();
-    });
-  });
-
-  window.sdWaitlistOpen = open_;
-})();
-</script>
 
 </body>
 </html>

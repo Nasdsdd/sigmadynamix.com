@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sigma Dynamix · Waiting list</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Confirm your email to join the Sigma Dynamix waiting list.">
+<link rel="icon" href="/assets/logo-email.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#080C17; --panel:#0F1728; --line:rgba(140,163,197,.14);
+    --strong:rgba(140,163,197,.26); --fg:#E9EEF8; --muted:#93A2BD;
+    --blue:#0060F8; --link:#4F8CFF; --green:#3ECF8E; --red:#EF4444;
+    --sans:'Inter',system-ui,sans-serif; --disp:'Space Grotesk',var(--sans);
+    --mono:'IBM Plex Mono',monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+    padding:24px;background:var(--void);color:var(--fg);font:15px/1.65 var(--sans)}
+  .card{width:100%;max-width:460px;background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:30px}
+  .hd{display:flex;align-items:center;gap:13px;margin-bottom:24px}
+  .hd img{width:38px;height:38px;border-radius:9px;display:block}
+  .nm{font:700 15px/1.15 var(--sans);letter-spacing:.07em}
+  .kk{margin-top:5px;font:600 10.5px/1 var(--mono);letter-spacing:.2em;color:var(--link)}
+  h1{margin:0 0 12px;font:600 23px/1.3 var(--disp);letter-spacing:-.01em}
+  p{margin:0 0 14px;color:var(--muted)}
+  .ok{color:var(--green)} .ko{color:var(--red)}
+  a.btn{display:inline-block;margin-top:10px;padding:13px 24px;border-radius:10px;
+    background:var(--blue);color:#fff;font:600 14px var(--sans);text-decoration:none}
+  a.btn:hover{background:#1A72FF}
+  .fine{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);
+    font-size:12px;color:var(--muted);opacity:.8}
+  .fine a{color:var(--link);text-decoration:none}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="hd">
+      <a href="/"><img src="/assets/logo-email.png" alt="Sigma Dynamix"></a>
+      <div>
+        <div class="nm">SIGMA DYNAMIX</div>
+        <div class="kk">FUTURES OPERATOR</div>
+      </div>
+    </div>
+    <h1 id="wTitle">Confirming your email…</h1>
+    <p id="wText">One moment.</p>
+    <div id="wCta"></div>
+    <p class="fine">
+      Questions? Write to <a href="mailto:support@sigmadynamix.com">support@sigmadynamix.com</a>
+      · <a href="/">sigmadynamix.com</a>
+    </p>
+  </div>
+
+<script>
+/* ══ VALIDATION DE LA LISTE D'ATTENTE ════════════════════════════════════
+   La page lit le jeton du lien reçu par mail et le transmet à la fonction
+   Supabase « waitlist ». C'est ce clic qui inscrit la personne et prévient
+   l'équipe. Sans lui, rien n'entre dans la liste.                        */
+(function(){
+  var WL_FN    = "https://jkpycxekmljbomkdhfhc.supabase.co/functions/v1/waitlist";
+  var WL_DBKEY = "sb_publishable_T1pafKvZ69IHji77doaGSw_3JTsSQS9";
+
+  var titre = document.getElementById("wTitle");
+  var texte = document.getElementById("wText");
+  var cta   = document.getElementById("wCta");
+
+  function montrer(t, p, classe){
+    titre.textContent = t;
+    texte.textContent = p;
+    texte.className = classe || "";
+  }
+
+  var token = (new URLSearchParams(location.search).get("t") || "").trim();
+  if(!token){
+    montrer("This link is not valid", "Open the link exactly as it appears in the email we sent you.", "ko");
+    return;
+  }
+
+  fetch(WL_FN + "?apikey=" + encodeURIComponent(WL_DBKEY), {
+    method : "POST",
+    headers: { "Content-Type": "text/plain;charset=UTF-8" },
+    body   : JSON.stringify({ confirm: token })
+  }).then(function(r){
+    return r.json().catch(function(){ return {}; });
+  }).then(function(d){
+    if(d && d.ok && d.already){
+      montrer("You are already on the list",
+              "This address was confirmed earlier. You will hear from us when the next hiring window opens.", "ok");
+    } else if(d && d.ok){
+      montrer("You are on the waiting list",
+              "Thank you. You will receive the link to the online assessment at this address when the next hiring window opens, before it is announced publicly.", "ok");
+      cta.innerHTML = '<a class="btn" href="/">Back to the site</a>';
+    } else if(d && d.error === "expired"){
+      montrer("This link has expired",
+              "Links are valid for 48 hours. Sign up again on the site and confirm the new email.", "ko");
+      cta.innerHTML = '<a class="btn" href="/#careers">Sign up again</a>';
+    } else {
+      montrer("This link is not valid",
+              "It may have already been used, or the address was removed. Sign up again on the site.", "ko");
+      cta.innerHTML = '<a class="btn" href="/#careers">Sign up again</a>';
+    }
+  }).catch(function(){
+    montrer("We could not confirm your email",
+            "Please try again in a minute, or write to support@sigmadynamix.com.", "ko");
+  });
+})();
+</script>
+</body>
+</html>

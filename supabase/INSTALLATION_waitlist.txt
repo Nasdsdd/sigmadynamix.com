@@ -4,15 +4,17 @@ Ce que ça fait
   Quand les candidatures sont fermées, le site affiche un bouton « Join the waitlist »
   (carte Careers de la page d'accueil, et écran « Applications are closed » de l'assessment).
   La personne saisit son adresse dans une petite fenêtre et valide.
-  L'adresse est enregistrée dans la table public.waitlist, la personne reçoit un accusé
-  de réception depuis recruitment@sigmadynamix.com, et tu reçois un mail « Waiting list ».
+  Elle reçoit alors un mail court avec un lien à cliquer. C'est ce clic qui l'inscrit
+  réellement et qui déclenche ton mail « Waiting list: … ». Tant que le lien n'est pas
+  cliqué, rien n'entre dans la liste et tu n'es pas prévenu.
+  Le clic ouvre sigmadynamix.com/waitlist/, une page du site qui valide l'inscription.
   À la réouverture, la liste des adresses à inviter est une requête (voir waitlist.sql).
+  Les règles anti robot et les réglages sont décrits dans PROTECTIONS_waitlist.txt.
 
 Tant que ce n'est pas installé
-  La page bascule sur un enregistrement de secours dans la table public.events
-  (event = waitlist_joined_nomail) : personne n'est perdu, mais aucun mail ne part,
-  ni au candidat ni à toi. Pour voir ces inscriptions de secours :
-    select * from public.events where event like 'waitlist_joined%' order by id desc;
+  La fenêtre affiche « We could not register you just now » et invite à écrire à
+  support@. Il n'y a plus d'enregistrement de secours : depuis le 13/12/2026, une
+  adresse n'entre dans la liste que si la personne a cliqué le lien de validation.
 
 Le logo de l'en-tête
   Les mails chargent https://sigmadynamix.com/assets/logo-email.png depuis le site.
@@ -54,7 +56,8 @@ Prérequis
 
 4. TEST
    Ouvre https://sigmadynamix.com, clique « Join the waitlist », mets ton adresse.
-   Le message vert doit s'afficher et les deux mails arriver en moins d'une minute.
+   La fenêtre doit dire de vérifier ta boîte, un seul mail arrive, et c'est en
+   cliquant son lien que tu reçois la notification « Waiting list: … ».
    Si le mail n'arrive pas alors que la ligne est enregistrée :
      select email, email_status, email_error from public.waitlist order by created_at desc limit 5;
    La colonne email_error donne la raison (clé absente, domaine non vérifié, etc.).
@@ -64,9 +67,9 @@ Prérequis
    Ces adresses sont à prévenir avant l'annonce publique, c'est ce que promet le mail.
 
 Protections intégrées
-  · Adresse validée côté page et côté fonction.
-  · 3 inscriptions maximum par adresse sur 24 h, 20 par adresse IP sur 1 h.
-  · Une adresse déjà inscrite trois fois reçoit quand même le message de confirmation
-    à l'écran, sans nouveau mail : pas de relais de spam possible.
-  · La fonction n'envoie jamais rien d'autre que ce texte, à l'adresse saisie :
-    elle ne peut pas servir à envoyer des mails arbitraires.
+  Champ piège, temps de remplissage minimum, limites par adresse IP, dédoublonnage
+  sur l'adresse normalisée et double validation par mail.
+  Le détail, les seuils et la façon de désactiver chaque règle sont dans
+  PROTECTIONS_waitlist.txt. La fonction n'envoie jamais autre chose que ces deux
+  messages, à l'adresse saisie : elle ne peut pas servir à envoyer des mails
+  arbitraires.

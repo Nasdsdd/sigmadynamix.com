@@ -1,0 +1,117 @@
+SIGMA DYNAMIX · PROTECTIONS DU FORMULAIRE DE LISTE D'ATTENTE
+Mise en place le 13/12/2026, après une vague d'inscriptions automatisées.
+
+LE PROBLÈME
+  Dans la nuit du 12 au 13/12/2026, six adresses inconnues de notre public
+  (bellsouth.net, comcast.net, aol.com, yahoo.com, une adresse de comptabilité
+  d'entreprise, une adresse Gmail avec des points ajoutés) ont été inscrites
+  depuis la page d'accueil, une toutes les 1 h 30 à 3 h, chacune soumise trois
+  fois en moins de dix secondes. Ce sont des adresses de vraies personnes,
+  inscrites à leur insu. Chaque soumission leur envoyait un mail de confirmation.
+  Risque : leurs signalements en spam dégradent la réputation d'envoi du domaine,
+  et nos mails aux vrais candidats finissent en courrier indésirable.
+
+LES CINQ RÈGLES, DANS L'ORDRE OÙ ELLES S'APPLIQUENT
+  Un rejet répond toujours « succès » au navigateur, pour ne rien apprendre au
+  robot, et laisse une trace dans la colonne blocked_by de public.waitlist.
+
+  1. CHAMP PIÈGE (honeypot)
+     Le formulaire contient un champ « company_website » invisible, hors écran,
+     tabindex -1 et autocomplete off. Une personne ne le voit pas, un robot le
+     remplit. Rempli = rejet, motif « honeypot ».
+
+  2. TEMPS DE REMPLISSAGE
+     La page mesure le temps entre l'ouverture de la fenêtre et l'envoi.
+     Moins de 3 secondes = rejet, motif « too_fast ».
+     Réglage : MIN_FILL_MS dans functions/waitlist/index.ts.
+
+  3. LIMITES PAR ADRESSE IP
+     3 soumissions par heure, 10 par jour. Au-delà : rejet, motifs « ip_hour »
+     et « ip_day ». Réglages : MAX_IP_HOUR et MAX_IP_DAY.
+
+  4. DÉDOUBLONNAGE
+     L'adresse est normalisée : minuscules et espaces retirés, et chez Gmail les
+     points du nom et tout ce qui suit un + sont ignorés, car ce sont des alias
+     de la même boîte. Ailleurs le +suffixe est conservé.
+     Une adresse déjà présente, validée ou non, ne déclenche plus rien : ni
+     écriture, ni mail. Cela absorbe aussi les envois rejoués par l'infrastructure,
+     qui étaient la cause des mails en triple.
+
+  5. DOUBLE VALIDATION (double opt-in)
+     Le seul mail envoyé à la soumission est un message court contenant un lien.
+     Tant que ce lien n'est pas cliqué :
+       · l'adresse n'est pas sur la liste (confirmed_at reste vide) ;
+       · l'équipe n'est pas prévenue, aucun mail « Waiting list: … » ne part.
+     Le clic ouvre sigmadynamix.com/waitlist/, qui valide l'inscription et
+     déclenche la notification à support@.
+     Le lien est valable 48 heures. Réglage : CONFIRM_H.
+     Conséquence voulue : une personne inscrite à son insu reçoit un seul
+     message, ne clique pas, et n'est jamais recontactée.
+
+  NON RETENU POUR L'INSTANT
+     Captcha invisible (Cloudflare Turnstile). À ajouter seulement si les cinq
+     règles ne suffisent pas : il demande un compte Cloudflare, une clé de site
+     et une vérification du jeton côté fonction.
+
+CE QUI N'EST PAS CONCERNÉ
+  Le parcours assessment (formulaire de candidature, liens ?k= et ?invite=,
+  notifications « New lead » et « Assessment results ») est inchangé : pas de
+  double validation. Seules la fenêtre de liste d'attente et sa fonction sont
+  touchées. Le champ piège et le temps de remplissage s'appliquent aux deux
+  endroits où la fenêtre apparaît : page d'accueil et écran d'assessment fermé.
+
+ADRESSES DE TEST
+  La constante ALLOW de la fonction contient nicolas.atp@outlook.fr. Cette
+  adresse et ses variantes avec un +suffixe (nicolas.atp+3@outlook.fr) échappent
+  au dédoublonnage et aux limites par IP, mais passent par la double validation
+  comme tout le monde, ce qui permet de tester le parcours complet.
+
+OÙ REGARDER
+  Les dernières inscriptions et leur état :
+    select to_char(created_at at time zone 'Europe/Paris','DD/MM HH24:MI') as inscrit,
+           email, source, email_status,
+           case when blocked_by is not null then 'rejete : ' || blocked_by
+                when confirmed_at is not null then 'valide'
+                else 'en attente de validation' end as etat
+    from public.waitlist order by created_at desc limit 50;
+
+  Les rejets des dernières 24 h, par motif :
+    select blocked_by, count(*) from public.waitlist
+    where blocked_by is not null and created_at > now() - interval '24 hours'
+    group by 1 order by 2 desc;
+
+  La liste à inviter à la réouverture, validées uniquement :
+    select email from public.waitlist
+    where confirmed_at is not null and blocked_by is null order by created_at;
+
+  Les journaux de la fonction : Supabase > Edge Functions > waitlist > Logs.
+  Chaque rejet y écrit une ligne « waitlist rejet: <motif> <adresse> <ip> ».
+
+ENTRETIEN
+  Les inscriptions jamais validées restent en base et bloquent une nouvelle
+  tentative avec la même adresse. À purger de temps en temps :
+    delete from public.waitlist
+    where confirmed_at is null and blocked_by is null
+      and created_at < now() - interval '48 hours';
+  Pour automatiser, pg_cron une fois par jour, comme pour send-reminders.
+
+DÉSACTIVER UNE PROTECTION
+  Tout se règle en haut de functions/waitlist/index.ts, puis redéploiement :
+    MIN_FILL_MS = 0   désactive le contrôle du temps de remplissage
+    MAX_IP_HOUR = 0   désactive la limite par heure
+    MAX_IP_DAY  = 0   désactive la limite par jour
+    ALLOW             ajouter une adresse pour la sortir du dédoublonnage
+  Le champ piège se neutralise en retirant le bloc « champ piege » du formulaire
+  dans index.html et assessment/index.html.
+  Pour revenir à une inscription immédiate sans validation, il faudrait rétablir
+  l'envoi de la notification dans le premier temps de la fonction : à éviter,
+  c'est cette règle qui protège la réputation du domaine.
+
+TESTS À REFAIRE APRÈS CHAQUE DÉPLOIEMENT
+  1. champ piège rempli        → réponse ok, aucune ligne active, aucun mail
+  2. envoi en moins de 3 s     → réponse ok, ligne rejetée « too_fast »
+  3. 4e envoi depuis une IP    → ligne rejetée « ip_hour »
+  4. même adresse deux fois    → réponse « already », aucun second mail
+  5. inscription normale       → un seul mail, rien sur la liste avant le clic
+  6. clic sur le lien          → page de validation, puis mail « Waiting list: … »
+  7. lien recliqué             → page « You are already on the list », pas de mail

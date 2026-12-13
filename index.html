@@ -728,6 +728,11 @@ tailwind.config = {
       <label for="wlEmail" class="font-mono text-[10.5px] uppercase tracking-[0.16em] text-muted">Email</label>
       <input id="wlEmail" name="email" type="email" autocomplete="email" placeholder="you@email.com"
              class="mt-2 w-full rounded-ctl border border-strong bg-white/[0.03] px-3.5 py-3 text-[15px] text-fg outline-none transition-colors duration-200 focus:border-blue">
+      <!-- champ piege : invisible pour une personne, rempli par les robots -->
+      <div aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden">
+        <label for="wlCompany">Company website</label>
+        <input id="wlCompany" name="company_website" type="text" tabindex="-1" autocomplete="off">
+      </div>
       <button id="wlSubmit" type="submit" class="mt-4 w-full cursor-pointer rounded-ctl bg-blue px-5 py-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#1A72FF] disabled:cursor-not-allowed disabled:opacity-40">
         <span id="wlSubmitLabel">Join the waitlist</span>
       </button>
@@ -879,10 +884,9 @@ document.addEventListener("DOMContentLoaded", function(){
   var WL_EMAIL = "support@sigmadynamix.com";
   var WL_FN    = "https://jkpycxekmljbomkdhfhc.supabase.co/functions/v1/waitlist";
   var WL_KEY   = "sd_waitlist_v1";
-  var WL_DB    = "https://jkpycxekmljbomkdhfhc.supabase.co/rest/v1/events";  /* filet de secours */
   var WL_DBKEY = "sb_publishable_T1pafKvZ69IHji77doaGSw_3JTsSQS9";
   var WL_RE    = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
-  var root, form, input, btn, btnLabel, msg, lead, sending = false;
+  var root, form, input, btn, btnLabel, msg, lead, sending = false, openedAt = 0;
 
   function $(id){ return document.getElementById(id); }
 
@@ -901,20 +905,20 @@ document.addEventListener("DOMContentLoaded", function(){
     msg.classList.remove("hidden");
   }
 
-  function done(mail){
-    if(lead) lead.textContent =
-      "You are on the list. We will email you at " + mail +
-      " as soon as the next hiring window opens.";
+  function done(mail, texte){
+    if(lead) lead.textContent = texte;
     if(form) form.classList.add("hidden");
   }
 
   function open_(){
     if(!root) return;
+    openedAt = Date.now();                /* sert au controle du temps de remplissage */
     root.classList.remove("hidden");
     root.style.display = "flex";
     document.body.style.overflow = "hidden";
     var already = saved();
-    if(already){ done(already); }
+    if(already){ done(already, "You have already used this form with " + already
+                             + ". If you have not confirmed it yet, check your inbox."); }
     else if(input){ setTimeout(function(){ input.focus(); }, 40); }
   }
 
@@ -932,33 +936,24 @@ document.addEventListener("DOMContentLoaded", function(){
      dans l'URL : requete « simple » pour le navigateur, donc aucun preflight. */
   function joinList(mail){
     try {
+      var trap = $("wlCompany");
       return fetch(WL_FN + "?apikey=" + encodeURIComponent(WL_DBKEY), {
         method : "POST",
         headers: { "Content-Type": "text/plain;charset=UTF-8" },
-        body   : JSON.stringify({ email: mail,
-                                  source: "sigmadynamix.com" + location.pathname })
+        body   : JSON.stringify({
+          email           : mail,
+          source          : "sigmadynamix.com" + location.pathname,
+          company_website : trap ? trap.value : "",   /* champ piege */
+          elapsed         : openedAt ? (Date.now() - openedAt) : 0
+        })
       }).then(function(r){
         return r.json().catch(function(){ return {}; }).then(function(d){
-          return !!(d && d.ok);
+          return d || {};
         });
-      }).catch(function(){ return false; });
-    } catch(e){ return Promise.resolve(false); }
+      }).catch(function(){ return {}; });
+    } catch(e){ return Promise.resolve({}); }
   }
 
-  /* Filet de secours tant que la fonction n'est pas deployee : on garde au
-     moins l'adresse dans la table events, aucun mail ne part alors.       */
-  function recordRow(mail){
-    try {
-      return fetch(WL_DB, {
-        method : "POST",
-        headers: { "Content-Type": "application/json", apikey: WL_DBKEY,
-                   Authorization: "Bearer " + WL_DBKEY, Prefer: "return=minimal" },
-        body   : JSON.stringify({ event: "waitlist_joined_nomail", utm_content: mail,
-                                  page: location.pathname })
-      }).then(function(r){ return r.status >= 200 && r.status < 300; })
-        .catch(function(){ return false; });
-    } catch(e){ return Promise.resolve(false); }
-  }
 
   function submit(ev){
     if(ev) ev.preventDefault();
@@ -974,23 +969,24 @@ document.addEventListener("DOMContentLoaded", function(){
     if(btnLabel) btnLabel.textContent = "Sending...";
     if(msg) msg.classList.add("hidden");
 
-    function settle(ok, mailed){
-      if(ok){
+    joinList(mail).then(function(d){
+      if(d && d.ok){
         save(mail);
-        done(mail);
-        show(mailed ? "You are on the list. A confirmation email is on its way."
-                    : "You are on the list. We will be in touch at this address.", "ok");
+        if(d.already && d.confirmed){
+          done(mail, "You are already on the list. We will email you at " + mail
+                   + " as soon as the next hiring window opens.");
+          show("This address is already registered.", "ok");
+        } else {
+          done(mail, "Almost there. We have just emailed " + mail
+                   + ": open it and click the link to join the list. The link is valid for 48 hours.");
+          show("Check your inbox and click the link to confirm.", "ok");
+        }
       } else {
         show("We could not register you just now. Please write to " + WL_EMAIL + ".", "err");
       }
       sending = false;
       if(btn) btn.disabled = false;
       if(btnLabel) btnLabel.textContent = "Join the waitlist";
-    }
-
-    joinList(mail).then(function(ok){
-      if(ok) { settle(true, true); return; }
-      recordRow(mail).then(function(stored){ settle(stored, false); });
     });
   }
 

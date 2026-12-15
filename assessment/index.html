@@ -719,6 +719,143 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
   header #demoBar{position:static;margin-left:16px;z-index:auto}
   #charts.demoOn #layBar{top:8px}
 
+  /* ================================================================
+     v25 : SIMULATEUR SUR MOBILE
+     Active quand l'appareil est un telephone (sdDevice) ou avec ?mobile=1.
+     Graphique plein ecran, barre d'actions fixe en bas, details dans un tiroir.
+     ================================================================ */
+  body.mob.simOn{overflow:hidden;overscroll-behavior:none}
+  body.mob.simOn header{padding:6px 10px;gap:8px;height:46px}
+  body.mob.simOn header img{width:28px;height:28px}
+  body.mob.simOn header > div:not(.hstat){display:none}
+  body.mob.simOn .hstat{margin-left:0;flex:1;justify-content:space-between;gap:6px;font-size:12.5px}
+  body.mob.simOn .hstat div > span{font-size:9.5px;letter-spacing:.04em}
+  body.mob.simOn .hstat div:first-child{display:none}            /* nom du candidat */
+  body.mob.simOn #hClock{font-size:11.5px}
+  body.mob #mPnlCell b{font-size:12.5px}
+  body.mob #sim:not(.hidden){position:fixed;left:0;right:0;top:46px;bottom:0;display:flex;flex-direction:column;
+    gap:6px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));height:auto}
+  body.mob #charts{display:flex!important;flex-direction:column;flex:1 1 auto;min-height:0;gap:6px}
+  body.mob #charts .chartBox{flex:1 1 auto;min-height:0}
+  body.mob #charts.demoOn #layBar,
+  body.mob #layBar{position:static!important;order:-1;flex:none;align-self:stretch;flex-wrap:wrap;justify-content:center;
+    gap:4px;border-radius:12px;padding:4px 6px}
+  body.mob #layBar > span:first-child,body.mob #layBar > button[data-n],body.mob #layDd,
+  body.mob #layBar > i.sep:first-of-type{display:none}
+  body.mob #layBar button,body.mob #layBar select{min-height:30px}
+  body.mob #layBar{flex-wrap:nowrap;justify-content:space-between}
+  body.mob #flowBar > span,body.mob #flowHelp,body.mob #layBar > i.sep,body.mob .chartBox .fullBtn{display:none!important}
+  body.mob #flowBar{display:flex;gap:3px}
+  body.mob #layBar #drawMain,body.mob #layBar #viewMain{padding:0 6px}
+  body.mob #drawMenu,body.mob #viewMenu{right:0;left:auto}
+  body.mob .chartBox .tfsel{font-size:12px;padding:5px 24px 5px 10px}
+  body.mob #panel{display:none}
+  body.mob #caption{font-size:13px}
+  body.mob.simOn header{overflow:hidden}
+  body.mob.simOn header #demoBar{margin-left:0;gap:5px}
+  body.mob.simOn header #demoBar button{padding:5px 8px;font-size:12px}
+  body.mob.simOn #btnSkipDemo{margin-left:auto;padding:5px 9px;font-size:12px;white-space:nowrap}
+  html:has(body.mob.simOn){overflow:hidden}
+  body.mob.simOn header:has(#btnSkipDemo:not(.hidden)) .hstat{display:none}
+  body.mob.simOn header #demoBar button{white-space:nowrap}
+
+  /* ---- barre d'actions fixe ---- */
+  #mDock{display:none}
+  body.mob #mDock{display:flex;flex-direction:column;gap:6px;flex:none;background:var(--panel);
+    border:1px solid var(--border);border-radius:14px;padding:8px}
+  body.mob #mSig{display:flex;align-items:center;gap:8px;min-height:38px}
+  body.mob #mSig #lampWrap{width:34px;height:34px;margin:0;flex:none}
+  body.mob #mSig #lampWrap #signalLamp{inset:4px}
+  body.mob #mSigTxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  body.mob #mSigTxt > div:first-child{display:flex;align-items:baseline;gap:8px}
+  body.mob #signalTxt{font-size:12px}
+  body.mob #signalCount{font-size:13px;margin:0;min-height:0;white-space:nowrap}
+  body.mob.mPos #orderBox .btnrow{display:none}           /* en position : Buy/Sell verrouilles, place aux sorties */
+  body.mob .sthead{display:none}
+  body.mob #stBox{border-top:none}
+  body.mob #aStatus{font-size:11px;margin:0;min-height:0;padding:0;border:none;background:none;text-align:left;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.mob #mSig .mbtn{flex:none;height:36px;padding:0 10px;border-radius:10px;background:var(--panel2);
+    border:1px solid var(--strong);color:var(--text);font:600 12.5px var(--sans, inherit);margin:0;width:auto}
+  body.mob #mSig .mbtn:disabled{opacity:.35}
+  body.mob #orderBox .tbtn{padding:15px 0;font-size:17px}
+  body.mob #slotBar{margin:0}
+  body.mob #closeRow{margin-top:0;grid-template-columns:58px auto auto 1fr;margin-bottom:0}
+  body.mob #closeRow label{display:none}
+  body.mob #closeRow #btnClose{margin:0;padding:8px 6px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.mob #btnClose{margin-top:6px;padding:11px 0}
+  body.mob #stBox{margin-top:0;padding-top:6px}
+  body.mob .strow{margin-bottom:6px}
+  body.mob .strow.tprow{grid-template-columns:34px 1fr auto 56px auto}
+  body.mob #btnTpChart{padding:9px 0}
+  body.mob #btnTpChart br{display:none}
+  body.mob #stHelp{display:none}
+  body.mob #mSlRow{display:grid;grid-template-columns:34px 1fr 1fr auto;gap:6px;align-items:center}
+  body.mob #mSlRow label{font-size:11px;color:var(--muted)}
+  body.mob #mSlVal{font-size:12px;color:#EF4444;min-width:64px;text-align:right}
+
+  /* ---- tiroir de details (niveaux, journal, config) ---- */
+  body.mob #mMore{position:absolute;right:8px;top:8px}
+  body.mob #mSheet{position:fixed;left:0;right:0;bottom:0;max-height:72dvh;overflow-y:auto;z-index:120;
+    background:var(--panel);border-top:1px solid var(--strong);border-radius:18px 18px 0 0;
+    padding:10px 12px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.55);
+    transform:translateY(105%);transition:transform .22s ease}
+  body.mob #mSheet.open{transform:none}
+  body.mob #mSheetBg{position:fixed;inset:0;z-index:119;background:rgba(0,0,0,.45);display:none}
+  body.mob #mSheetBg.open{display:block}
+  body.mob #mSheet .grab{width:42px;height:4px;border-radius:4px;background:var(--strong);margin:0 auto 10px}
+  body.mob #mSheet .pbox{margin-bottom:10px}
+  body.mob #mSheetClose{width:100%;margin-top:4px}
+
+  /* ---- telephone a l'horizontale : graphique a gauche, actions a droite ---- */
+  @media (orientation:landscape) and (max-height:500px){
+    body.mob.simOn header{height:38px;padding:3px 10px}
+    body.mob #sim:not(.hidden){top:38px;flex-direction:row}
+    body.mob #mDock{width:240px;overflow-y:auto}
+    body.mob #orderBox .tbtn{padding:11px 0;font-size:15px}
+    body.mob #mSig{flex-wrap:wrap}
+    body.mob #mSigTxt{flex:1 1 calc(100% - 44px)}
+    body.mob #mSig .mbtn{flex:1 1 0}
+  }
+  /* ================================================================
+     v25.1 : TELEPHONE, PORTRAIT ET PAYSAGE
+     Portrait : graphique en haut, actions en bas. Paysage : pas d'en-tete,
+     graphique sur toute la hauteur, colonne d'actions a droite (Buy au-dessus de Sell).
+     ================================================================ */
+  /* commandes simplifiees (1 contrat) : Buy au-dessus de Sell, Close seul, Take profit on chart seul */
+  body.mob #closeQty,body.mob #btnCloseHalf,body.mob #btnCloseAll{display:none!important}
+  body.mob #closeRow{grid-template-columns:1fr!important}
+  body.mob #stBox .tprow{display:none!important}
+  @media (orientation:landscape) and (max-height:500px){
+    body.mob #orderBox .btnrow{flex-direction:column;gap:6px}
+    body.mob #orderBox .btnrow .tbtn{width:100%}
+    body.mob.simOn header{display:none}
+    body.mob.simOn.mDemo header{display:flex;height:34px;padding:2px 10px}
+    body.mob #sim:not(.hidden){top:0;flex-direction:row;gap:6px;padding:4px max(6px, env(safe-area-inset-right)) 4px max(6px, env(safe-area-inset-left))}
+    body.mob.simOn.mDemo #sim:not(.hidden){top:34px}
+    body.mob #charts{gap:4px}
+    body.mob #layBar{padding:2px 6px;border-radius:9px}
+    body.mob #layBar button,body.mob #layBar select{min-height:26px;font-size:11px}
+    body.mob #mDock{width:250px;padding:6px;gap:6px;overflow-y:auto;border-radius:12px}
+    body.mob #mDock > *{flex:none}
+    body.mob.mPos #mSig #btnSkip,body.mob.mPos #mSig #btnPause{display:none}   /* en position : Next et Pause sont inactifs */
+    /* statistiques de session en haut de la colonne */
+    body.mob #mDock .hstat{display:grid!important;grid-template-columns:1fr 1fr;gap:2px 10px;margin:0;padding:2px 4px 6px;
+      border-bottom:1px solid var(--border);font-size:12px;flex:none!important}
+    body.mob #mDock .hstat div:first-child{display:none}
+    body.mob #mDock .hstat div > span{font-size:9px;letter-spacing:.06em}
+    body.mob #mSig{flex-wrap:wrap;min-height:0;gap:6px}
+    body.mob #mSig #lampWrap{width:28px;height:28px}
+    body.mob #mSigTxt{flex:1 1 calc(100% - 90px);order:1}
+    body.mob #mSig #lampWrap{order:0}
+    body.mob #mSig .mbtn{flex:1 1 40%;height:32px;order:3}
+    body.mob #mSig #mMoreBtn{flex:0 0 40px;order:2;padding:0}
+    body.mob #orderBox .tbtn{padding:11px 0;font-size:16px}
+    body.mob #closeRow #btnClose{padding:10px 6px;font-size:14px}
+    body.mob #mSlRow{grid-template-columns:26px 1fr 1fr auto}
+    body.mob #mSlVal{min-width:58px;font-size:11px}
+    body.mob #btnTpChart{padding:10px 0}
+  }
 </style>
 </head>
 <body>
@@ -833,7 +970,7 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
     <p class="route-note hidden" id="routeNote">You can apply from your phone. The trading simulation itself needs a computer: at the end, we send you a link to open there.</p>
     <div class="w-facts route-facts">
       <span>20 to 30 min <em>· in one sitting</em></span>
-      <span>Desktop <em>· computer</em></span>
+      <span>Phone <em>· or computer</em></span>
       <span>One scored attempt <em>· only</em></span>
     </div>
   </div>
@@ -843,7 +980,7 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
 <div class="stage hidden" id="stage1">
   <div class="card">
     <h2>Application</h2>
-    <div class="warnbox">A few questions, about a minute. At the end you choose: <b>start the online assessment now</b>, 20 to 30 minutes in one sitting, or <b>receive a link</b> and do it later on a computer.</div>
+    <div class="warnbox">A few questions, about a minute. At the end you choose: <b>start the online assessment now</b>, 20 to 30 minutes in one sitting, or <b>receive a link</b> and do it later.</div>
     <p class="lead">Your details, then a few quick questions.</p>
     <label for="fFirst">First name</label><input type="text" id="fFirst" autocomplete="given-name">
     <label for="fLast">Last name</label><input type="text" id="fLast" autocomplete="family-name">
@@ -875,7 +1012,7 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
     <h2>What happens next</h2>
     <p class="lead">Your application is recorded. Two steps are left.</p>
     <div class="w-steps route-steps">
-      <div class="w-step"><span>STEP 01 · NOW</span><b>Online assessment</b><i>A guided replay of the desk strategy, then three sessions of real NQ data under time pressure. <b>20 to 30 minutes</b>, in one sitting, on a computer.</i></div>
+      <div class="w-step"><span>STEP 01 · NOW</span><b>Online assessment</b><i>A guided replay of the desk strategy, then three sessions of real NQ data under time pressure. <b>20 to 30 minutes</b>, in one sitting, on your phone or a computer.</i></div>
       <div class="w-step"><span>STEP 02 · IF SELECTED</span><b>Two-week evaluation</b><i>Daily sessions on the Terminal alongside the desk, under live conditions, closed by a full performance review at the end. We look at consistency, not at a single good day.</i></div>
     </div>
     <p class="lead">You start the online assessment now. Nothing else is asked of you today: the two-week evaluation only comes if you are selected, and we agree on the dates with you.</p>
@@ -897,9 +1034,9 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
       <input id="lsLink" readonly style="flex:1;min-width:0;font-family:var(--mono);font-size:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--strong);background:var(--panel2);color:var(--text)">
       <button class="btn" id="btnCopyLink" style="width:auto;margin:0;padding:0 16px">Copy</button>
     </div>
-    <div class="warnbox">The simulation takes <b>about <span id="lsMinutes">30</span> minutes</b>, in one sitting, on a <b>desktop or laptop computer</b>. Your answers are saved in the link. No email? Check your spam folder.</div>
+    <div class="warnbox">The simulation takes <b>about <span id="lsMinutes">30</span> minutes</b>, in one sitting, on a <b>computer or on your phone</b> (a computer is more comfortable). Your answers are saved in the link. No email? Check your spam folder.</div>
     <button class="btn hidden" id="btnStartNow">Start now →</button>
-    <p class="lead" id="lsMobile" style="margin-top:14px">Open the link from your email on a <b>desktop or laptop computer</b> when you are ready.</p>
+    <p class="lead" id="lsMobile" style="margin-top:14px">Open the link from your email when you are ready, on a <b>computer or on your phone</b>.</p>
   </div>
 </div>
 
@@ -918,8 +1055,8 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
       Before the tests, watch a short live demonstration of how our operators work.<br><br>
       At Sigma Dynamix, the desk finds the <b>key level zones</b> of the day, drawn on your charts. When the price reaches one of them, an <b style="color:var(--link)">authorization signal</b> lights up: from that zone, <b>you decide how and when to enter</b>. You have plenty of time to wait for your setup, or you can enter right on the signal. You choose the direction, buy or sell, and you <b>manage the trade</b>.<br><br>
       <b style="color:var(--red)">Taking every signal is mandatory.</b> Your evaluation compares you with other operators on the same signals, so a signal you let expire cannot be scored and counts against you.<br><br>
-      <b>One trade per authorization, 10 MNQ.</b> You have <b>5 minutes</b> to enter with <b style="color:var(--green)">Buy</b> or <b style="color:var(--red)">Sell</b>. An authorization is <b>not an order to enter immediately</b>: it tells you the price is in a zone where you may trade. You can wait for a better price before opening your position.<br><br>
-      A <b style="color:var(--red)">stop loss</b> is placed automatically from your entry. You can bring it closer at any time, never move it further. You add your own <b style="color:var(--green)">take profits</b> with <b>+TP</b> (twice the stop distance by default), then drag the line where you want. You can close all of the position or only part of it.<br><br>
+      <b>One trade per authorization, 1 NQ contract.</b> You have <b>3 minutes</b> to enter with <b style="color:var(--green)">Buy</b> or <b style="color:var(--red)">Sell</b>. An authorization is <b>not an order to enter immediately</b>: it tells you the price is in a zone where you may trade. You can wait for a better price before opening your position.<br><br>
+      A <b style="color:var(--red)">stop loss</b> is placed automatically from your entry. You can bring it closer at any time, never move it further. You place your own <b style="color:var(--green)">take profit</b> directly on the chart, then drag the line where you want. You can also close the trade at the market at any time.<br><br>
       You trade on the <b>same platform as our operators</b>, with the <b>order flow tools</b> of the desk: volume profile, previous session, delta (CVD) and big orders, plus indicators and drawing tools. They give you the context.<br><br>
       The demo replays <b>three real trades</b> on two days of the NQ market. We recommend watching it in full. If you already know how to trade, you can skip it at any time with the button at the top of the screen.
     </p>
@@ -986,13 +1123,13 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
     </div>
     <div class="pbox tight" id="quoteBox">
       <div class="phead">QUOTES</div>
-      <div class="quote"><span id="quoteSym">MNQ</span><b class="num" id="quote">—</b></div>
+      <div class="quote"><span id="quoteSym">NQ</span><b class="num" id="quote">—</b></div>
     </div>
     <div class="pbox tight" id="cfgBox">
       <div class="phead">TERMINAL CONFIG</div>
       <div class="cfg">
-        <div><span>ROLE</span><b>BUY/SELL</b></div><div><span>Symbol</span><b id="cfgSym">MNQ</b></div>
-        <div><span>Qty</span><b class="num" id="cfgQty">10</b></div><div><span>Max SL</span><b class="num" id="cfgSl">80</b></div>
+        <div><span>ROLE</span><b>BUY/SELL</b></div><div><span>Symbol</span><b id="cfgSym">NQ</b></div>
+        <div><span>Qty</span><b class="num" id="cfgQty">1</b></div><div><span>Max SL</span><b class="num" id="cfgSl">80</b></div>
       </div>
     </div>
     <div class="pbox" id="signalBox">
@@ -1121,7 +1258,7 @@ const CONFIG = {
      a cote de la page : d/<id>.json (ticks, niveaux, signaux figes) et
      d/<id>.v.json (volumes : VP, CVD, gros ordres). */
   packDir:         "d/",
-  signalWindowSec: 300,           // fenetre d'entree de 5 minutes apres chaque signal (comme le training)
+  signalWindowSec: 180,           // v25.1 : fenetre d'entree de 3 minutes apres chaque signal
   estimatedMinutes: 30,           // duree annoncee au candidat
   tradesPerSession: 7,            // remplace a chaque session par SESSION_ROSTER[].trades
   historyMin:      60,            // minutes de bougies 1-min visibles avant le depart
@@ -1129,14 +1266,14 @@ const CONFIG = {
   leadInSec:       20,            // secondes de marche jouees avant le 1er signal de la session
 
   /* ---- POSITION (identique au training v6.8) ----
-     10 MNQ par trade. Stop loss pose a l'entree a maxSlTicks (80 ticks = 20,00 pts) :
+     v25.1 : 1 NQ par trade (au lieu de 10 MNQ, meme valeur du point : 20 $). Stop loss pose a l'entree a maxSlTicks (80 ticks = 20,00 pts) :
      le candidat peut le rapprocher, jamais l'eloigner. +TP a tpDefaultR x le stop maximal. */
-  qty:             10,
+  qty:             1,
   maxSlTicks:      80,
   tpDefaultPts:    40,
   tpDefaultR:      2,
-  pointValue:      2,             // MNQ : 2 $ par point et par contrat
-  symbol:          "MNQ",
+  pointValue:      20,            // NQ : 20 $ par point et par contrat
+  symbol:          "NQ",
   /* ---- COUTS (tous les chiffres affiches en sont nets) ---- */
   costs: { spreadPts: 0.50, commissionPts: 0.25, spreadOnStop: false },
 
@@ -1247,6 +1384,9 @@ function sdDevice(){
   }catch(e){ return window.innerWidth >= 1024 ? "desktop" : "mobile"; }
 }
 
+/* v25 : simulateur disponible sur telephone ; ?mobile=1 force la mise en page mobile */
+const MOBILE_SIM = (function(){ try{ return sdDevice() !== "desktop" || new URLSearchParams(location.search).has("mobile"); }catch(e){ return false; } })();
+
 /* Envoi sans attente et sans consequence : toute erreur est avalee, le parcours
    du candidat ne depend jamais de cet appel. */
 function sdTrack(event, payload){
@@ -1280,7 +1420,7 @@ function sdTrack(event, payload){
   }catch(e){}
 }
 
-const BUILD = "v24.0";   // incrémenté à chaque livraison — vérifie ce numéro après chaque upload
+const BUILD = "v25.1";   // incrémenté à chaque livraison — vérifie ce numéro après chaque upload
 document.addEventListener("DOMContentLoaded", ()=>{
   $("buildTag").textContent = "· " + BUILD + (CONFIG.env==="PRODUCTION" ? "" : " · TEST");
 });
@@ -1322,7 +1462,7 @@ const TOUR = [
   { el:"ptBox",     title:"Key levels",
     text:"The key levels of the desk that can trigger your next signal. ARMED: ready to fire. WAIT: fires again only after price moves away and comes back. TICKS: distance from the price." },
   { el:"signalBox", title:"Actions",
-    text:"When price reaches a level: AUTHORIZED, 5 minutes to enter. Buy or Sell, your choice, 10 MNQ. The stop starts at 20 points: closer allowed, never further. +TP adds a take profit on the chart (2R, 40 points by default); Take profit on chart: click it, then click the chart where you want it. Close: all or part of the position." },
+    text:"When price reaches a level: AUTHORIZED, 3 minutes to enter. Buy or Sell, your choice, 1 NQ. The stop starts at 20 points: closer allowed, never further. Take profit on chart: click it, then click the chart where you want it (+TP places one at 2R, 40 points). Close: exits the trade at the market." },
   { el:"perfBox",   title:"Performance",
     text:"Your net result for the session, in dollars, costs included." },
   { el:"log",       title:"Trade log",
@@ -1443,7 +1583,7 @@ try{
   if(Array.isArray(sv.tf)) sv.tf.forEach((k, i) => { if(i < 3 && TFS.some(x => x.k === k)) LAY.tf[i] = k; });
   if(sv.v && typeof sv.v === "object") [1, 2, 3].forEach(n => { const x = +sv.v[n]; if(x >= 0 && x < LAYOUTS[n].length) LAY.v[n] = x; });
 }catch(e){}
-const layDef = () => { const vs = LAYOUTS[LAY.n]; return vs[(LAY.v[LAY.n] || 0) % vs.length]; };
+const layDef = () => { const n = MOBILE_SIM ? 1 : LAY.n; const vs = LAYOUTS[n]; return vs[(LAY.v[n] || 0) % vs.length]; };   // v25 : un seul graphique sur telephone
 const laySave = () => { try{ localStorage.setItem("sd_eval2_layout", JSON.stringify(LAY)); }catch(e){} };
 let PANES = [];        // [{k, box, div, sel, chart, series, bars, inBar}]
 
@@ -1593,7 +1733,7 @@ function buildPanes(){
     sel.addEventListener("change", () => { LAY.tf[idx] = sel.value; laySave(); setPaneTf(PANES.indexOf(p)); });
     indWire(p);
     PANES.push(p);
-    paneDrag(p);
+    paneDrag(p); paneTouch(p);
     drawAttach(p);   // v6.4 : outils de dessin
     paneExtras(p);   // v6.8 : plein ecran, retour au direct, glissement vertical
     /* Entre deux sessions le simulateur est masqué : clientWidth et clientHeight
@@ -2399,7 +2539,7 @@ function renderCloseQty(){
     sel.insertAdjacentHTML("beforeend", `<option value="${q}">${q}</option>`);
   sel.value = cur || p.open;
   sel.disabled = p.open <= 1;
-  btn.textContent = (+sel.value >= p.open) ? `✕ Close all (${p.open})` : `✕ Close ${sel.value}`;
+  btn.textContent = p.qty <= 1 ? "✕ Close" : (+sel.value >= p.open) ? `✕ Close all (${p.open})` : `✕ Close ${sel.value}`;   // v25.1 : 1 contrat, « Close » tout court
 }
 function closeTrade(kind){
   const pos = S.pos, d = dirOf(pos.side), q = pos.qty;
@@ -2545,7 +2685,7 @@ document.addEventListener("click", e => { if(!$("stHelp").contains(e.target)) $(
 
 /* ---------------- glisser les lignes SL / TP sur les graphiques ---------------- */
 let DRAG = null;
-function lineAt(series, y){
+function lineAt(series, y, tol = 7){
   /* v6.3 : lignes de TOUTES les positions ; la position touchee devient la position active */
   const cands = [];
   SLOTS.forEach((x, i) => { const p = x.pos; if(!p) return;
@@ -2557,7 +2697,7 @@ function lineAt(series, y){
     const cy = series.priceToCoordinate(c.price);
     if(cy == null) continue;
     const dist = Math.abs(cy - y);
-    if(dist <= 7 && (!best || dist < best.dist)) best = { ...c, dist };
+    if(dist <= tol && (!best || dist < best.dist)) best = { ...c, dist };
   }
   return best;
 }
@@ -2609,22 +2749,25 @@ let dragReady = false;
 function setupDrag(){
   if(dragReady) return;
   dragReady = true;
-  window.addEventListener("mousemove", e => {
-    if(!DRAG || !S.pos) return;
-    const pr = DRAG.series.coordinateToPrice(DRAG.yOf(e)); if(pr == null) return;
-    const price = rTick(pr);
-    if(DRAG.kind === "sl") setLine(S.pos.lines.sl, { price, title: slotTag(S.pos) + "SL " + fmtP(price) });
-    else setLine(DRAG.tp.line, { price, title: `TP${DRAG.tp.n} ${DRAG.tp.qty} ${fmtP(price)}` });
-    DRAG.price = price;
-  });
-  window.addEventListener("mouseup", () => {
-    if(!DRAG) return;
-    const d = DRAG; DRAG = null;
-    d.chart.applyOptions({ handleScroll: true, handleScale: true });
-    document.body.style.cursor = "";
-    if(!S.pos || d.price === undefined || d.price === d.start) return;
-    if(d.kind === "sl") setSL(d.price); else if(!d.tp.filled) moveTP(d.tp, d.price);
-  });
+  window.addEventListener("mousemove", dragMove);
+  window.addEventListener("mouseup", dragEnd);
+}
+/* v25 : partages par la souris et le doigt (paneTouch) */
+function dragMove(e){
+  if(!DRAG || !S.pos) return;
+  const pr = DRAG.series.coordinateToPrice(DRAG.yOf(e)); if(pr == null) return;
+  const price = rTick(pr);
+  if(DRAG.kind === "sl") setLine(S.pos.lines.sl, { price, title: slotTag(S.pos) + "SL " + fmtP(price) });
+  else setLine(DRAG.tp.line, { price, title: `TP${DRAG.tp.n} ${DRAG.tp.qty} ${fmtP(price)}` });
+  DRAG.price = price;
+}
+function dragEnd(){
+  if(!DRAG) return;
+  const d = DRAG; DRAG = null;
+  d.chart.applyOptions({ handleScroll: true, handleScale: true });
+  document.body.style.cursor = "";
+  if(!S.pos || d.price === undefined || d.price === d.start) return;
+  if(d.kind === "sl") setSL(d.price); else if(!d.tp.filled) moveTP(d.tp, d.price);
 }
 
 
@@ -2962,29 +3105,23 @@ function buildDemoScript(){
     { at: () => at(0, "09:49:51"), hold:true, run: ()=>{
         sig(29913.25);
         demoBlinkLevels(3000);
-        say("Authorization. Price reaches the key level at 29 913, the high of the opening range. The lamp turns blue: you have five minutes to enter. Price is far above the value area and stalls on the level: we choose to sell.");
+        say("Authorization. Price reaches the key level at 29 913, the high of the opening range. The lamp turns blue: you have three minutes to enter. Price is far above the value area and stalls on the level: we choose to sell.");
     }},
     { afterPrevMs: 1200, hold:true, run: ()=>{
         openPos("SELL");
-        say("We sell ten contracts at " + sp(pos().entry) + ". The stop loss is placed automatically, twenty points above: the red line. That is the maximum. You can bring it closer at any time, never further.");
+        say("We sell one contract at " + sp(pos().entry) + ". The stop loss is placed automatically, twenty points above: the red line. That is the maximum. You can bring it closer at any time, never further.");
     }},
     { afterPrevMs: 300, hold:true, run: ()=>{
-        addTP(5, 29862);
-        say("Now a take profit for half of the position. Choose five in Qty and click plus T P: by default the line lands at two R, forty points away, twice the stop. We drag it just above the point of control, where buyers may defend.");
+        addTP(CONFIG.qty, 29862);
+        say("Now the take profit. Click Take profit on chart, then click the chart where you want to exit: here just above the point of control, where buyers may defend. You can drag the line at any time.");
     }},
-    { cond: () => S.pos && S.pos.open === CONFIG.qty - 5, hold:true, run: ()=>{
+    { price: 29880, dir:"down", need:"pos", hold:true, run: ()=>{
         setSL(pos().entry);
-        say("Five contracts are closed at our take profit. We move the stop down to our entry price: this trade can no longer lose.");
+        say("Price moves our way. We bring the stop down to our entry price: this trade can no longer lose.");
     }},
-    { price: 29850, dir:"down", need:"pos", hold:true, run: ()=>{
-        $("closeQty").value = 2; renderCloseQty();
-        closePos(true, 2);
-        say("You can also close part of the position at the market. Choose a quantity in the Close menu, here two, and click Close: two contracts are closed, the other three stay open with their stop.");
-    }},
-    { price: 29836, dir:"down", need:"pos", hold:true, run: ()=>{
-        closePos(true);
-        say("Price reaches the bottom of the value area, the V A L, near " + va("val") + ". We close the last three contracts. Net result on this trade: " + usd()
-          + ", costs included: two ticks of slippage when you enter and when you close by hand, and one tick of commission per contract.");
+    { cond: () => !S.pos && S.sigTaken, hold:true, run: ()=>{
+        say("Take profit reached, just above the point of control. Net result on this trade: " + usd()
+          + ", costs included: two ticks of slippage when you enter and when you close by hand, and one tick of commission.");
     }},
     /* ---------- passage au 19/10 ---------- */
     { afterPrevMs: 400, hold:true, run: ()=>{
@@ -3000,7 +3137,7 @@ function buildDemoScript(){
     { price: 29769, dir:"down", hold:true, run: ()=>{
         openPos("BUY");
         addTP(CONFIG.qty, pos().entry + 20);
-        say("Price accelerates down into the zone of the point of control and slows down. The move before was up, and we are back on a big volume zone where many buyers stepped in: we try a bounce. We buy. After such a fast drop we keep it simple: one take profit for all ten contracts, closer than the default, twenty points higher.");
+        say("Price accelerates down into the zone of the point of control and slows down. The move before was up, and we are back on a big volume zone where many buyers stepped in: we try a bounce. We buy. After such a fast drop we keep it simple: one take profit, twenty points higher.");
     }},
     { cond: () => !S.pos && S.sigTaken, hold:true,
       jumpTo: () => at(1, "10:36:22"),
@@ -3019,15 +3156,11 @@ function buildDemoScript(){
     /* ---------- 3) 19/10 : les acheteurs reprennent la main ---------- */
     { cond: () => S.marketMs >= at(1, "10:39:15") && S.price >= 29776, hold:true, run: ()=>{
         openPos("BUY");
-        addTP(5, 29805);
-        say("Price comes back to the point of control, holds, and the buyers take control again: the price pushes up. Now we buy, still inside the five minutes, on the push, not in anticipation. Take profit on half of the position where the sellers were just before. The other half runs, to see how the market moves.");
-    }},
-    { cond: () => S.pos && S.pos.open === CONFIG.qty - 5, hold:true, run: ()=>{
-        say("Half of the position is closed at our take profit. The rest keeps running.");
+        say("Price comes back to the point of control, holds, and the buyers take control again: the price pushes up. Now we buy, still inside the three minutes, on the push, not in anticipation. No take profit this time: we let the trade run, to see how the market moves.");
     }},
     { price: 29820, dir:"up", need:"pos", hold:true, run: ()=>{
         setSL(29810);
-        say("Price reaches 29 820. We raise the stop of the last five contracts just below, to lock in the gain. Be careful: we are right at the top of yesterday's value area, the previous V A H. That is the risk here: sellers may defend it.");
+        say("Price reaches 29 820. We raise the stop just below, to lock in the gain. Be careful: we are right at the top of yesterday's value area, the previous V A H. That is the risk here: sellers may defend it.");
     }},
     { cond: () => !S.pos && S.sigTaken, hold:true, run: ()=>{
         say("The market comes back and our stop is hit. The top of the value area held, as we feared, but the trade is closed with a gain. Net result: " + usd() + ".");
@@ -3123,7 +3256,7 @@ function startTour(onFinish){
 function showTourStep(){
   const step = TOUR[tourIdx];
   const el = $(step.el);
-  el.scrollIntoView({ block: "nearest", inline: "nearest" });   // petits écrans : zone visible d'abord
+  if(!MOBILE_SIM) el.scrollIntoView({ block: "nearest", inline: "nearest" });   // petits écrans : zone visible d'abord (v25 : pas sur telephone, l'ecran est fixe)
   const r = el.getBoundingClientRect();
   const hole = $("tourHole");
   hole.style.left = (r.left-6)+"px"; hole.style.top = (r.top-6)+"px";
@@ -4479,7 +4612,7 @@ window.addEventListener("DOMContentLoaded", async ()=>{
                           catch(e){ return false; } })();
   /* v20 : sur mobile, le formulaire reste accessible (on envoie le lien par mail) ;
      seul un lien personnel ouvert sur mobile mène directement à l'écran « ordinateur requis ». */
-  IS_MOBILE = needsDesktop() && !override;
+  IS_MOBILE = needsDesktop() && !override && !MOBILE_SIM;   // v25 : le test se passe aussi sur telephone
   if(IS_MOBILE && RESUME){
     $("stageDesktop").classList.remove("hidden");
     /* fenêtre simplement trop étroite sur un vrai ordinateur : on repart seul */
@@ -4516,7 +4649,7 @@ function routeWelcome(){
   if(!btn) return;
   if(RESUME){ btn.textContent = "Continue my application →"; return; }
   btn.textContent = "Start the assessment →";
-  if(sdDevice() !== "desktop") $("routeNote").classList.remove("hidden");
+  if(sdDevice() !== "desktop" && !MOBILE_SIM) $("routeNote").classList.remove("hidden");
 }
 
 /* Ecran « One last thing » : sur mobile, le test est verrouille, seul le lien
@@ -4524,7 +4657,7 @@ function routeWelcome(){
 function routeCommit(){
   const now = $("btnCommitYes"), later = $("btnCommitLater");
   if(RESUME){ later.classList.add("hidden"); }
-  if(sdDevice() === "desktop") return;
+  if(sdDevice() === "desktop" || MOBILE_SIM) return;
   now.disabled = true;
   now.innerHTML = "Start the assessment <em>· computer required</em>";
   now.setAttribute("aria-disabled", "true");
@@ -4542,7 +4675,7 @@ function applyWarnText(){
         trTot = tr.reduce((a, b) => a + b, 0);
   el.innerHTML = `You are about to take <b>${SESSION_ROSTER.length} trading sessions</b>. In each one, an `
     + `<b>authorization signal</b> fires whenever the price reaches a level marked by the desk. `
-    + `On every signal you open <b>one position of ${CONFIG.qty} MNQ</b>, <b>buy or sell, the choice is yours</b>, and you manage your stop and take profits. `
+    + `On every signal you open <b>one position of ${CONFIG.qty} ${CONFIG.symbol}</b>, <b>buy or sell, the choice is yours</b>, and you manage your stop and take profit. `
     + `Each session ends after <b>${trMin === trMax ? trMax : trMin + " or " + trMax} trades</b>, `
     + `<b>${trTot} trades</b> in total. The order flow tools of the desk are available on the charts.`;
 }
@@ -4790,7 +4923,7 @@ async function sendLink(idx, silent){
     : "TEST PLATFORM: no email is sent. The link the candidate would receive:";
   $("lsLinkBox").classList.toggle("hidden", res !== "test");   // le lien ne s'affiche qu'en version de test
   $("lsLink").value = link;
-  $("lsMobile").innerHTML = "Open the link from your email on a <b>desktop or laptop computer</b> when you are ready.";
+  $("lsMobile").innerHTML = "Open the link from your email when you are ready, on a <b>computer or on your phone</b>.";
   $("stageLinkSent").classList.remove("hidden");
   window.scrollTo(0, 0);
   return res;
@@ -4908,17 +5041,17 @@ const FAQ = [
   ["Do I have to take a trade on every signal?",
    "Yes. Every authorization you receive is <b>mandatory</b>: you open one position, and <b>you choose its direction</b>, buy or sell. A signal you let expire counts against your evaluation. A signal that fires while you are still in a trade is simply skipped, and you take the next one. Each session ends after <b>6 or 7 trades</b>, about 20 trades in total."],
   ["Do I choose whether to buy or sell?",
-   "Yes. The signal tells you <b>when</b> you are authorized to trade; the <b>direction</b> is your decision, on every signal. You see both a Buy and a Sell button. As soon as you enter, both lock until the next signal. One position per signal, 10 MNQ."],
+   "Yes. The signal tells you <b>when</b> you are authorized to trade; the <b>direction</b> is your decision, on every signal. You see both a Buy and a Sell button. As soon as you enter, both lock until the next signal. One position per signal, 1 NQ contract."],
   ["Should I always trade the same direction?",
    "No. Every signal is a new decision. Watch how the price behaves right after the authorization and take the side that offers you the better entry. We look at your results across all signals, not at a preferred direction."],
   ["Where do the signals come from?",
    "The desk marks key price levels before the session. When the price reaches one of them, every operator receives the same authorization at the same time. A level can fire several times in a session, but only after the price has moved away from it and come back."],
   ["Once authorized, how much time do I have to enter?",
-   "You have 5 minutes per signal to open your position. An authorization is not an order to enter immediately: it tells you the price is in a zone where you may trade. You can enter straight away, or wait a minute or two for a better price within that time."],
+   "You have 3 minutes per signal to open your position. An authorization is not an order to enter immediately: it tells you the price is in a zone where you may trade. You can enter straight away, or wait a minute for a better price within that time."],
   ["How many points do traders typically target?",
-   "Usually 20 to 30 NQ points, that is $40 to $60 per MNQ contract, or $400 to $600 on a 10 MNQ position. When the market moves strongly in your favour, you can let part of the position run and go for more: read the move, the targets are yours."],
+   "Usually 20 to 30 NQ points, that is $400 to $600 on one NQ contract ($20 per point). When the market moves strongly in your favour, you can let the trade run and go for more: read the move, the targets are yours."],
   ["How do the stop loss and take profits work?",
-   "Your stop loss is placed automatically 20 points (80 ticks) from your entry. You can bring it closer at any time, to break-even or beyond, but never move it further. Take profits are yours: choose a quantity and click +TP (placed 40 points away by default, twice the stop), then drag the line or type a price. You can split the position over several take profits. To close only part of the position, choose a quantity in Qty and click Close: the same Qty is used by +TP."],
+   "Your stop loss is placed automatically 20 points (80 ticks) from your entry. You can bring it closer at any time, to break-even or beyond, but never move it further. The take profit is yours: click Take profit on chart, then click the chart where you want to exit, and drag the line to adjust it (on a computer, +TP also places one 40 points away, twice the stop). Close exits the trade at the market at any time."],
   ["How should I manage my entry?",
    "Always hunt the best price and never chase: if you buy, wait for a slight dip and enter lower; if you sell, wait for a push and enter higher. Your entry price is what makes the difference, so patience on your own entry matters most."],
   ["How is my variable compensation calculated?",
@@ -5069,12 +5202,12 @@ function showBrief(){
     `NQ futures market replay, in real time. The clock hours are hidden.<br>
      Authorization signals fire when the price reaches a key level of the desk, drawn on your charts in violet with its zone. <b>This session ends after your ${plan.trades}th trade.</b><br>
      A signal that fires while you are still in a trade is skipped: simply take the next one.<br>
-     On <b>each signal you open one position of ${CONFIG.qty} MNQ</b>, in the direction you choose.<br>
-     Entry window: <b>5 minutes</b> per signal. After that, the signal counts as missed.<br>
+     On <b>each signal you open one position of ${CONFIG.qty} ${CONFIG.symbol}</b>, in the direction you choose.<br>
+     Entry window: <b>3 minutes</b> per signal. After that, the signal counts as missed.<br>
      Stop loss placed automatically at <b>${(CONFIG.maxSlTicks * 0.25).toFixed(2)} points</b> (${CONFIG.maxSlTicks} ticks): you can bring it closer, never further.<br>
-     Take profits: choose a quantity and click <b>+TP</b> (2R by default, ${(CONFIG.maxSlTicks * 0.25 * CONFIG.tpDefaultR).toFixed(0)} points away; 1R to 5R next to it), then drag the line. <b>Close</b> closes the quantity chosen in its menu: all of the position, or only part of it.<br>
+     Take profit: click <b>Take profit on chart</b>, then click the chart where you want to exit, and drag the line to adjust it${MOBILE_SIM ? '' : ` (<b>+TP</b> also places one ${(CONFIG.maxSlTicks * 0.25 * CONFIG.tpDefaultR).toFixed(0)} points away)`}. <b>Close</b> exits the trade at the market.<br>
      Order flow tools (VP, PREV, CVD, BIG), indicators and drawings are available at the top of the charts.<br>
-     Real trading costs are applied: 2 ticks of slippage when you enter and when you close manually, plus 1 tick of commission per contract. A stop or a take profit is executed at its own price. Results are shown in dollars, <b>net</b> of these costs.<br>
+     Real trading costs are applied: 2 ticks of slippage when you enter and when you close manually, plus 1 tick of commission. A stop or a take profit is executed at its own price. Results are shown in dollars, <b>net</b> of these costs.<br>
      "Next signal" fast-forwards the replay to just before the next authorization.<br>
      Pause is allowed between signals only.`;
   $("stageBrief").classList.remove("hidden");
@@ -5189,11 +5322,13 @@ function showFinal(){
     token: SESSION.token,
     retakeCode: window.__retakeCode || null,
     demoSkipped: !!window.__demoSkipped,     /* v21 : démo passée par le candidat */
+    device: MOBILE_SIM ? "mobile" : "desktop",   /* v25 : test passé sur téléphone ou sur ordinateur */
+    viewport: innerWidth + "x" + innerHeight,
     generatedUtc: new Date().toISOString(),
     strategy: { kind: "levels", platform: "training-v6.14", qty: CONFIG.qty, symbol: CONFIG.symbol, maxSlTicks: CONFIG.maxSlTicks,
                 tpDefaultPts: CONFIG.tpDefaultPts, tpDefaultR: CONFIG.tpDefaultR, windowSec: CONFIG.signalWindowSec,
                 pointValue: CONFIG.pointValue, costs: CONFIG.costs, hideHours: CONFIG.hideHours },
-    layout: { charts: LAY.n, tf: LAY.tf.slice(0, LAY.n), flow: Object.assign({}, FLOW.on), boMin: FLOW.boMin },
+    layout: { charts: MOBILE_SIM ? 1 : LAY.n, tf: LAY.tf.slice(0, MOBILE_SIM ? 1 : LAY.n), flow: Object.assign({}, FLOW.on), boMin: FLOW.boMin },
     candidate, screeningScore: candidate.score,
     /* packId est opaque : le serveur le résout en journée réelle à la réception */
     /* le sens de chaque trade est dans records[].side */
@@ -5310,6 +5445,128 @@ $("btnReset").addEventListener("click", ()=>{
 (() => { const h = document.querySelector("header"), d = $("demoBar"); if(h && d) h.insertBefore(d, $("hstat")); })();
 applyModeUI();
 
+
+/* ================================================================
+   v25 : SIMULATEUR SUR MOBILE
+   Les elements existants (lampe, boutons, stop/TP...) sont deplaces dans une
+   barre fixe en bas de l'ecran : identifiants et gestionnaires restent les memes.
+   ================================================================ */
+(function mobileSim(){
+  if(!MOBILE_SIM) return;
+  document.body.classList.add("mob");
+  const sim = $("sim");
+  /* barre d'actions */
+  const dock = document.createElement("div"); dock.id = "mDock";
+  const sig = document.createElement("div"); sig.id = "mSig";
+  const txt = document.createElement("div"); txt.id = "mSigTxt";
+  const l1 = document.createElement("div");
+  l1.append($("signalTxt"), $("signalCount"));
+  txt.append(l1, $("aStatus"));
+  const more = document.createElement("button"); more.type = "button"; more.className = "mbtn"; more.id = "mMoreBtn";
+  more.textContent = "☰"; more.title = "Key levels, trades and settings";
+  $("btnSkip").removeAttribute("style"); $("btnSkip").className = "mbtn"; $("btnSkip").textContent = "⏭ Next";
+  $("btnPause").className = "mbtn";
+  sig.append($("lampWrap"), txt, $("btnSkip"), $("btnPause"), more);
+  dock.append(sig, $("orderBox"), $("stBox"));
+  sim.appendChild(dock);
+  /* PnL dans l'en-tete */
+  const cell = document.createElement("div"); cell.id = "mPnlCell";
+  cell.innerHTML = "<span>PnL net</span>";
+  const pnl = $("perfPnl"); pnl.classList.add("num"); cell.appendChild(pnl);
+  $("hstat").appendChild(cell);
+  /* tiroir de details : niveaux cles, journal des trades, configuration, cours */
+  const bg = document.createElement("div"); bg.id = "mSheetBg";
+  const sheet = document.createElement("div"); sheet.id = "mSheet";
+  sheet.innerHTML = '<div class="grab"></div>';
+  sheet.append($("ptBox"), $("log"), $("quoteBox"), $("cfgBox"));
+  const cl = document.createElement("button"); cl.className = "btn ghost"; cl.id = "mSheetClose"; cl.textContent = "Close";
+  sheet.appendChild(cl);
+  document.body.append(bg, sheet);
+  const openSheet = on => { sheet.classList.toggle("open", on); bg.classList.toggle("open", on); };
+  more.addEventListener("click", () => openSheet(true));
+  cl.addEventListener("click", () => openSheet(false));
+  bg.addEventListener("click", () => openSheet(false));
+  $("btnTpChart").textContent = "Take profit on chart";
+  /* Close sur une seule ligne : quantite, Half, All et le bouton de cloture */
+  $("closeRow").appendChild($("btnClose"));
+  /* reglage fin du stop au doigt : 1 point par appui (le glisser manque de precision sur petit ecran) */
+  const slRow = document.createElement("div"); slRow.className = "strow"; slRow.id = "mSlRow";
+  slRow.innerHTML = '<label>SL</label><button type="button" class="mini" id="mSlUp">▲ 1 pt</button><button type="button" class="mini" id="mSlDn">▼ 1 pt</button><span id="mSlVal" class="num"></span>';
+  $("stBox").insertBefore(slRow, $("stBox").querySelector(".tprow"));
+  const slNudge = d => { if(S && S.pos) setSL(S.pos.sl + d); };
+  $("mSlUp").addEventListener("click", () => slNudge(+1));
+  $("mSlDn").addEventListener("click", () => slNudge(-1));
+  /* visite guidee adaptee a l'ecran du telephone */
+  TOUR.splice(0, TOUR.length,
+    { el:"charts",  title:"The chart",
+      text:"Your 1-minute chart. Change the time frame top left, add indicators with Indicators. Pinch to zoom, swipe to scroll back. Violet lines: the key levels of the desk. Clock hours are hidden." },
+    { el:"layBar",  title:"Order flow & tools",
+      text:"VP (volume profile), PREV (previous session), CVD (delta) and BIG (big orders) turn the order flow tools on or off. Draw adds lines, VIEW sets the labels. Context only: the key levels give the authorization." },
+    { el:"mDock",   title:"Actions",
+      text:"When price reaches a level, the lamp turns blue: AUTHORIZED, 3 minutes to enter. Buy or Sell, your choice, 1 NQ. Once in position: Close exits at the market, Take profit on chart places your target (tap it, then tap the chart). Drag the red SL or green TP line with your finger, or move the stop 1 point at a time with ▲ ▼." },
+    { el:"mSig",    title:"Next signal & Pause",
+      text:"Next jumps to just before the next authorization. Pause only between two signals. Never close the page or lock your phone during the test." },
+    { el:"mMoreBtn", title:"Details",
+      text:"Key levels of the desk, your trade log and the settings. Tap to open, tap outside to close." },
+    { el:"mPnlCell", title:"Performance",
+      text:"Your net result for the session, in dollars, costs included." });
+
+  /* en position, les boutons Buy/Sell (verrouilles) laissent la place a Close et Stop/TP */
+  const posSync = () => document.body.classList.toggle("mPos", !!(S && S.pos));
+  const _ssu = setSignalUI; setSignalUI = function(){ const r = _ssu.apply(this, arguments); posSync(); return r; };
+  const _rst = renderStopTp; renderStopTp = function(){ const r = _rst.apply(this, arguments); posSync();
+    if(S && S.pos) $("mSlVal").textContent = fmtP(S.pos.sl); return r; };
+  /* classe simOn pendant le simulateur (plein ecran, pas de defilement de page) */
+  const sync = () => {
+    const on = !sim.classList.contains("hidden");
+    document.body.classList.toggle("simOn", on);
+    if(on){ window.scrollTo(0, 0); try{ resizeCharts(); }catch(e){} }
+  };
+  new MutationObserver(sync).observe(sim, { attributes:true, attributeFilter:["class"] });
+  addEventListener("resize", () => { if(document.body.classList.contains("simOn")) try{ resizeCharts(); }catch(e){} });
+})();
+
+/* ---- glisser le stop et les take profits au doigt ----
+   Les gestes souris restent tels quels ; sur ecran tactile, un appui pres d'une
+   ligne SL/TP (24 px de tolerance) la saisit et la deplace, sans faire defiler le graphique. */
+function paneTouch(p){
+  const box = p.div;
+  const yOf = t => t.clientY - box.getBoundingClientRect().top;
+  box.addEventListener("touchstart", e => {
+    if(e.touches.length !== 1 || MODE !== "test" || !anyPos() || DRAW.mode || TPPICK) return;
+    const t = e.touches[0];
+    const hit = lineAt(p.series, yOf(t), 24); if(!hit) return;
+    e.preventDefault(); e.stopPropagation();
+    if(hit.slot !== SLOT) selectSlot(hit.slot);
+    DRAG = { ...hit, chart:p.chart, series:p.series, box, yOf, start:hit.price };
+    DRAG.chart.applyOptions({ handleScroll:false, handleScale:false });
+  }, { capture:true, passive:false });
+}
+addEventListener("touchmove", e => {
+  if(!DRAG) return;
+  e.preventDefault();
+  dragMove(e.touches[0]);
+}, { capture:true, passive:false });
+addEventListener("touchend", () => { if(DRAG) dragEnd(); }, true);
+addEventListener("touchcancel", () => { if(DRAG) dragEnd(); }, true);
+
+/* v25.1 : en paysage, les statistiques de session passent en haut de la colonne d'actions */
+(function mobileLandscape(){
+  if(!MOBILE_SIM) return;
+  const hs = $("hstat"), hdr = hs.parentNode, dock = $("mDock");
+  const mq = matchMedia("(orientation:landscape) and (max-height:500px)");
+  const place = () => {
+    if(mq.matches){ if(hs.parentNode !== dock) dock.insertBefore(hs, dock.firstChild); }
+    else if(hs.parentNode !== hdr) hdr.appendChild(hs);
+    try{ resizeCharts(); }catch(e){}
+  };
+  mq.addEventListener ? mq.addEventListener("change", place) : mq.addListener(place);
+  place();
+  /* demo : l'en-tete (Pause, Voice, Skip the demo) reste visible en paysage */
+  const sk = $("btnSkipDemo");
+  if(sk) new MutationObserver(() => document.body.classList.toggle("mDemo", !sk.classList.contains("hidden")))
+           .observe(sk, { attributes:true, attributeFilter:["class"] });
+})();
 </script>
 
 </body>

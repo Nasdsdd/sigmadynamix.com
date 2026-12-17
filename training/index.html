@@ -189,7 +189,20 @@
   .actrow .mini{padding:9px 0;font-size:13px}
   .mini.on{background:rgba(31,78,168,.55);border-color:#4D8FFA}
   /* v6.3 -- mode Multi : une case par position, celle choisie recoit les ordres */
-  #slotBar{display:flex;gap:6px;margin:4px 0 10px}
+  #slotBar{display:flex;gap:6px;margin:4px 0 10px;flex-wrap:wrap}
+  /* v6.28 : jusqu'a 10 operateurs -- 5 cases par ligne au-dela de 5 */
+  #slotBar.many button{box-sizing:border-box;flex:0 0 calc((100% - 24px) / 5);min-width:0;padding-left:0;padding-right:0}
+  #slotBar.many button .st{font-size:9px;letter-spacing:-.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* v6.28 : resultat de la strategie (admin) */
+  #stratWrap{margin-top:18px}
+  #stratWrap h3{margin:0 0 4px;font-size:14px}
+  #stratWrap .lead{margin:0 0 8px;font-size:12px}
+  #stratTable{width:100%;border-collapse:collapse;font-size:12.5px}
+  #stratTable th,#stratTable td{padding:6px 8px;border-bottom:1px solid var(--strong);text-align:right;white-space:nowrap}
+  #stratTable th:first-child,#stratTable td:first-child{text-align:left;white-space:normal}
+  #stratTable td .sub{display:block;font-size:10.5px;color:var(--muted);font-weight:400}
+  #stratTable td.w{color:var(--green)} #stratTable td.l{color:var(--red)}
+  #stratNote{font-size:11px;color:var(--muted);margin:8px 0 0;line-height:1.45}
   #slotBar button{flex:1;border:1px solid var(--strong);background:var(--panel2);color:var(--muted);border-radius:9px;
     padding:7px 4px;font:600 11.5px var(--mono);cursor:pointer;line-height:1.35}
   #slotBar button.on{border-color:var(--accent);color:var(--text);box-shadow:0 0 0 1px var(--accent) inset}
@@ -787,7 +800,8 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
       <h3 class="sect">3 &middot; Admin <span class="sub">session settings</span></h3>
       <div id="adminBox">
         <div class="arow"><span>Profile</span>
-          <div class="seg" id="admMode"><button type="button" data-v="single">Single</button><button type="button" data-v="multi">Multi 2</button></div></div>
+          <div class="seg" id="admMode"><button type="button" data-v="single">Single</button><button type="button" data-v="multi">Multi</button></div>
+          <input type="number" id="admMultiN" min="2" max="10" step="1"> <span style="min-width:0">operators (P1&hellip;P10)</span></div>
         <div class="arow"><span>Stop loss</span>
           <div class="seg" id="admStop"><button type="button" data-v="fixed">Fixed</button><button type="button" data-v="trail">Trailing</button></div></div>
         <div class="arow"><span>Signals</span>
@@ -955,6 +969,16 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
         <tbody id="trBody"></tbody>
       </table>
     </div>
+    <!-- v6.28 : resultat de la strategie reverse + bascule (admin seulement) -->
+    <div id="stratWrap" class="hidden">
+      <h3>Strategy result &middot; reverse + switch <span class="sub">(admin)</span></h3>
+      <p class="lead" id="stratSub">&mdash;</p>
+      <table id="stratTable">
+        <thead><tr><th>Strategy</th><th>1 NQ</th><th>2 MNQ</th><th>1 MNQ</th></tr></thead>
+        <tbody id="stratBody"></tbody>
+      </table>
+      <p id="stratNote"></p>
+    </div>
     <div class="endbtns">
       <button class="btn" id="btnReplayDay">&#8635; Replay this day</button>
       <button class="btn ghost" id="btnAgain">New session</button>
@@ -976,7 +1000,7 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
    ecran de fin detaille. Rien n'est envoye sur un serveur.
    ================================================================ */
 
-const BUILD = "v6.26.1";   // numero de livraison, affiche a cote du titre
+const BUILD = "v6.28";   // numero de livraison, affiche a cote du titre
 
 const CONFIG = {
   /* ---- ACCES ----
@@ -1230,10 +1254,11 @@ const multiOn = () => SLOTS.length > 1;
 const slotTag = p => (multiOn() && p && p.slot != null) ? `P${p.slot + 1} ` : "";
 /* reglages de la seance (admin) : stop fixe ou suiveur, distance du stop */
 const DEFAULT_SL_TICKS = 80;
-const ADMIN = { multi:false, stopMode:"fixed", stopPts:20, orbOnly:false, free:false, vol:false, volTicks:55 };
+const ADMIN = { multi:false, multiN:2, stopMode:"fixed", stopPts:20, orbOnly:false, free:false, vol:false, volTicks:55 };
 try{
   const sv = JSON.parse(localStorage.getItem("sd_train_admin") || "{}");
   if(typeof sv.multi === "boolean") ADMIN.multi = sv.multi;
+  if(+sv.multiN >= 2 && +sv.multiN <= 10) ADMIN.multiN = Math.round(+sv.multiN);   // v6.28 : 2 a 10 operateurs
   if(sv.stopMode === "fixed" || sv.stopMode === "trail") ADMIN.stopMode = sv.stopMode;
   if(+sv.stopPts >= 1 && +sv.stopPts <= 100) ADMIN.stopPts = +sv.stopPts;
   if(typeof sv.orbOnly === "boolean") ADMIN.orbOnly = sv.orbOnly;   // v6.21
@@ -5363,12 +5388,16 @@ function renderAdmin(){
   $("admMode").querySelectorAll("button").forEach(b => b.classList.toggle("on", (b.dataset.v === "multi") === ADMIN.multi));
   $("admStop").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === ADMIN.stopMode));
   $("admPts").value = ADMIN.stopPts;
+  $("admMultiN").value = ADMIN.multiN;                       // v6.28
+  $("admMultiN").disabled = !ADMIN.multi;
   const sigV = ADMIN.free ? "free" : (ADMIN.vol ? "vol" : (ADMIN.orbOnly ? "orb" : "all"));   // v6.26 ; v6.27 : Vol
   $("admSig").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === sigV));
   $("admVol").value = ADMIN.volTicks;
   $("admVolRow").style.display = ADMIN.vol ? "" : "none";   // v6.27 : le champ ne sert qu'en mode Vol
   $("admNote").textContent = (ADMIN.multi
-      ? "Multi 2: each authorization gives two positions of " + CONFIG.qty + " " + CONFIG.symbol + ", traded and managed separately. "
+      ? "Multi " + ADMIN.multiN + ": each authorization gives " + ADMIN.multiN + " positions of " + CONFIG.qty + " " + CONFIG.symbol
+        + " (P1 to P" + ADMIN.multiN + ", one per operator), traded and managed separately. The end screen shows the result of the "
+        + "reverse + switch strategy on these operators' trades. "
       : "Single: one position per authorization. ")
     + (ADMIN.stopMode === "trail"
       ? "Trailing stop: it follows the best price reached by " + fmtP(ADMIN.stopPts) + " pts and never moves back."
@@ -5388,6 +5417,11 @@ $("btnVol").addEventListener("click", () => {
   renderVol();
 });
 $("admMode").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; ADMIN.multi = b.dataset.v === "multi"; adminSave(); renderAdmin(); });
+$("admMultiN").addEventListener("change", e => {   // v6.28 : nombre d'operateurs du mode Multi (2 a 10)
+  const v = Math.round(parseFloat(e.target.value));
+  if(v >= 2 && v <= 10){ ADMIN.multiN = v; adminSave(); }
+  renderAdmin();
+});
 $("admSig").addEventListener("click", e => { const b = e.target.closest("button"); if(!b) return; ADMIN.orbOnly = b.dataset.v === "orb"; ADMIN.free = b.dataset.v === "free"; ADMIN.vol = b.dataset.v === "vol"; adminSave(); renderAdmin(); });   // v6.21 ; v6.26 : Free ; v6.27 : Vol
 $("admVol").addEventListener("change", e => {   // v6.27 : amplitude du cycle, en ticks
   const v = Math.round(parseFloat(e.target.value));
@@ -5403,7 +5437,7 @@ $("admPts").addEventListener("change", e => {
 /* reglages appliques a une seance (operateur : toujours les reglages standard) */
 function applySessionSettings(admin){
   const on = admin && S.isAdmin;
-  S.sessSlots = on && ADMIN.multi ? 2 : 1;
+  S.sessSlots = on && ADMIN.multi ? ADMIN.multiN : 1;   // v6.28 : jusqu'a 10 operateurs (avant : 2)
   S.sessTrail = on && ADMIN.stopMode === "trail";
   S.sessOrbOnly = on && ADMIN.orbOnly && !ADMIN.free;   // v6.21
   S.sessFree = on && ADMIN.free;   // v6.26
@@ -5426,6 +5460,7 @@ function renderSlotBar(){
   if(!multiOn()){ bar.innerHTML = ""; return; }
   /* v6.3.1 -- les boutons sont crees une seule fois puis mis a jour sur place :
      avant, la barre etait reconstruite 4 fois par seconde et le clic se perdait */
+  bar.classList.toggle("many", SLOTS.length > 5);   // v6.28 : au-dela de 5, deux lignes de 5
   if(bar.children.length !== SLOTS.length){
     bar.innerHTML = SLOTS.map((x, i) => `<button type="button" data-i="${i}">P${i + 1}<span class="st"></span></button>`).join("");
   }
@@ -5558,6 +5593,169 @@ function endSession(){
       + `<td>${fmtP(r.entry)}</td><td>${fmtP(r.exit)}</td><td>${r.closeKind}</td>`
       + `<td class="${r.usd >= 0 ? "w" : "l"}">${money(r.usd)}</td></tr>`;
   }).join("");
+  renderStrategy(trades);   // v6.28 : admin seulement
+}
+
+/* ================================================================
+   v6.28 (Nicolas, 17/12) -- RESULTAT DE LA STRATEGIE « REVERSE + BASCULE » (admin)
+   Les trades de la seance (un operateur par case P1..P10 en mode Multi) sont copies :
+   - EN SENS INVERSE, au meme moment et aux memes prix, 1 unite par operateur (1 NQ, 2 MNQ ou 1 MNQ) ;
+   - perte max du compte, latent et frais compris, verifiee a chaque seconde :
+       base x racine(n) ; base = 1 200 $ (1 NQ), 240 $ (2 MNQ), 120 $ (1 MNQ) ;
+       n = nombre d'operateurs qui ont trade dans la seance ;
+   - a la perte max, BASCULE : les positions reverse sont fermees au marche (1 tick de glissement), les
+     positions encore ouvertes des operateurs sont reprises en normal au marche (1 tick), puis chaque trade
+     ouvert ensuite est copie en normal avec 2 ticks de penalite a l'entree, jusqu'a la fin ;
+   - apres la bascule, seul filet : -500 $ sur un compte 1 MNQ (tout est ferme, plus rien n'est copie) ;
+   - variante RENFORT x2 (NR200.12) : avant la bascule, un trade est copie en reverse x2 si, a son entree,
+     les points des trades DEJA CLOS de tous les operateurs / nombre d'operateurs actifs (ayant ouvert un
+     trade avant) <= -15 pts. Apres la bascule : normal x1.
+   Frais par trade copie : 3,98 $ (1 NQ), 1,34 $ par MNQ. Une sortie partielle de l'operateur ferme la
+   meme part de la copie. Reference : le reverse seul, sans limite.
+   ================================================================ */
+const STRAT_SIZES = [
+  { k:"1 NQ",  pv:20, fee:3.98, base:1200, net:0 },
+  { k:"2 MNQ", pv:4,  fee:2.68, base:240,  net:0 },
+  { k:"1 MNQ", pv:2,  fee:1.34, base:120,  net:500 }
+];
+const STRAT_TICK = 0.25;
+/* trades : [{ op, d (+1 achat operateur / -1 vente), entry, tEntry, qty, gross (pts), fills:[{qty, price, t}] }]
+   ticks  : [[t, prix], ...] tries. opts : { sw:bool (bascule), boost:bool (renfort x2) } */
+function stratRun(trades, ticks, size, opts){
+  const tick = STRAT_TICK, pv = size.pv;
+  const ops = new Set(trades.map(r => r.op));
+  const n = ops.size;
+  const thr = size.base * Math.sqrt(Math.max(1, n));
+  const out = { n, thr, switchT:null, cutT:null, result:0, boosted:0 };
+  if(!trades.length) return out;
+  // evenements : entrees et sorties, dans l'ordre du temps (entree avant sortie au meme instant)
+  const ev = [];
+  trades.forEach((r, i) => {
+    ev.push({ t:r.tEntry, k:0, i });
+    r.fills.forEach(f => ev.push({ t:f.t, k:1, i, qty:f.qty, price:f.price }));
+  });
+  ev.sort((a, b) => a.t - b.t || a.k - b.k);
+  const opRem = trades.map(() => 0);           // part encore ouverte de chaque trade d'operateur (0..1)
+  const closedAt = trades.map(() => null);     // instant de cloture complete
+  let copies = [], realised = 0, fees = 0, switched = false, cut = false, last = null;
+  const equity = px => realised - fees + copies.reduce((a, c) => a + (c.rem > 0 && px != null ? c.dir * (px - c.entry) * c.rem * c.m * pv : 0), 0);
+  const closeCopy = (c, price) => { realised += c.dir * (price - c.entry) * c.rem * c.m * pv; c.rem = 0; };
+  const doSwitch = (px, t) => {
+    switched = true; out.switchT = t;
+    copies.forEach(c => { if(c.rem > 0) closeCopy(c, px - c.dir * tick); });
+    copies = [];
+    trades.forEach((r, i) => {
+      if(opRem[i] > 1e-9){
+        copies.push({ i, dir:r.d, entry:px + r.d * tick, rem:opRem[i], m:1 });
+        fees += size.fee;
+      }
+    });
+  };
+  const doCut = (px, t) => {
+    cut = true; out.cutT = t;
+    copies.forEach(c => { if(c.rem > 0) closeCopy(c, px - c.dir * tick); });
+    copies = [];
+  };
+  const check = (px, t) => {
+    if(px == null || cut) return;
+    const eq = equity(px);
+    if(!switched){ if(opts.sw && eq <= -thr) doSwitch(px, t); }
+    else if(size.net > 0 && eq <= -size.net) doCut(px, t);
+  };
+  const apply = e => {
+    const r = trades[e.i];
+    if(e.k === 0){
+      opRem[e.i] = 1;
+      if(cut) return;
+      if(!switched){
+        let m = 1;
+        if(opts.boost){
+          let pts = 0; const active = new Set();
+          trades.forEach((x, j) => {
+            if(closedAt[j] != null && closedAt[j] <= r.tEntry) pts += x.gross;
+            if(x.tEntry < r.tEntry) active.add(x.op);
+          });
+          if(active.size && pts / active.size <= -15){ m = 2; out.boosted++; }
+        }
+        copies.push({ i:e.i, dir:-r.d, entry:r.entry, rem:1, m });
+        fees += size.fee * m;
+      } else {
+        copies.push({ i:e.i, dir:r.d, entry:r.entry + r.d * 2 * tick, rem:1, m:1 });
+        fees += size.fee;
+      }
+    } else {
+      const f = Math.min(opRem[e.i], e.qty / r.qty);
+      opRem[e.i] = Math.max(0, opRem[e.i] - f);
+      if(opRem[e.i] <= 1e-9) closedAt[e.i] = e.t;
+      copies.forEach(c => {
+        if(c.i !== e.i || c.rem <= 0) return;
+        const take = Math.min(c.rem, f);
+        realised += c.dir * (e.price - c.entry) * take * c.m * pv;
+        c.rem -= take;
+      });
+    }
+  };
+  // fil du temps : prix a la seconde, perte max verifiee a chaque seconde ecoulee
+  const t0 = ev[0].t, t1 = ev[ev.length - 1].t;
+  let ei = 0, lastSec = null;
+  let ti = 0;
+  while(ti < ticks.length && ticks[ti][0] < t0){ last = ticks[ti][1]; ti++; }
+  for(; ti <= ticks.length; ti++){
+    const tk = ti < ticks.length ? ticks[ti] : null;
+    const tt = tk ? tk[0] : Infinity;
+    const sec = Math.floor(tt / 1000);
+    if(lastSec !== null && sec !== lastSec) check(last, lastSec * 1000 + 999);   // fin de la seconde ecoulee
+    while(ei < ev.length && ev[ei].t <= tt){ apply(ev[ei]); ei++; check(last != null ? last : ev[ei - 1].price, ev[ei - 1].t); }
+    if(!tk || tt > t1) break;
+    last = tk[1]; lastSec = sec;
+  }
+  while(ei < ev.length){ apply(ev[ei]); ei++; }
+  // ce qui resterait ouvert (seance coupee avant la sortie de l'operateur) : ferme au dernier prix
+  copies.forEach(c => { if(c.rem > 0) closeCopy(c, last != null ? last : c.entry); });
+  out.result = realised - fees;
+  return out;
+}
+/* trades de la seance -> format du calcul (P1..P10 = operateurs ; mode simple = un seul operateur) */
+function stratTrades(trades){
+  return trades.filter(r => r.result === "trade" && r.tEntry != null && Array.isArray(r.exits) && r.exits.length)
+    .map(r => ({ op: r.slot || 1, d: r.side === "BUY" ? 1 : -1, entry: r.entry, tEntry: r.tEntry, qty: r.qty,
+                 gross: r.gross, fills: r.exits.map(f => ({ qty: f.qty, price: f.price, t: f.t != null ? f.t : r.tExit })) }));
+}
+function renderStrategy(trades){
+  const wrap = $("stratWrap"); if(!wrap) return;
+  const on = !!(S.isAdmin && MODE === "test");
+  wrap.classList.toggle("hidden", !on);
+  if(!on) return;
+  const T = stratTrades(trades), ticks = (S.pack && S.pack.ticks) || [];
+  const money = v => (v < 0 ? "-$" : "+$") + Math.abs(v).toFixed(0);
+  const hm = t => t == null ? null : fmtClock(t).replace(" NY", "");
+  const rows = [
+    { k:"Reverse + switch <span class='sub'>NB12 / PB12</span>", o:{ sw:true, boost:false } },
+    { k:"Reverse x2 boost + switch <span class='sub'>NR200&middot;12 / PR200&middot;12</span>", o:{ sw:true, boost:true } },
+    { k:"Reverse only, no limit <span class='sub'>reference</span>", o:{ sw:false, boost:false } }
+  ];
+  let nOps = 0;
+  $("stratBody").innerHTML = rows.map(row => "<tr><td>" + row.k + "</td>" + STRAT_SIZES.map(sz => {
+    const r = stratRun(T, ticks, sz, row.o);
+    nOps = r.n;
+    const sub = [];
+    if(row.o.sw) sub.push(r.switchT != null ? "switch " + hm(r.switchT) : "no switch");
+    if(r.cutT != null) sub.push("cut " + hm(r.cutT));
+    if(row.o.boost && r.boosted) sub.push(r.boosted + " x2");
+    return `<td class="${r.result >= 0 ? "w" : "l"}">${money(r.result)}${sub.length ? `<span class="sub">${sub.join(" · ")}</span>` : ""}</td>`;
+  }).join("") + "</tr>").join("");
+  $("stratSub").textContent = T.length
+    ? `${nOps} operator${nOps > 1 ? "s" : ""} traded (n = ${nOps}) · max loss ` +
+      STRAT_SIZES.map(sz => `${sz.k} ${fmtUsd(sz.base * Math.sqrt(Math.max(1, nOps)))}`).join(" · ")
+    : "No trade in this session.";
+  $("stratNote").textContent =
+    "Each operator's trade is copied the other way (1 unit per operator), at the same time and prices; his stop becomes our "
+    + "target and the reverse. Max loss = base x sqrt(n), open P&L and fees included, checked every second. At the max loss: "
+    + "reverse positions closed at market (1 tick), open operator positions taken back in normal at market (1 tick), then every new "
+    + "trade copied normally with 2 ticks of penalty, until the end. After the switch, only a -$500 net on 1 MNQ. Boost x2: before "
+    + "the switch, a trade is copied x2 when the closed trades' points / active operators <= -15 pts at its entry. "
+    + "Fees per copied trade: $3.98 (NQ), $1.34 per MNQ."
+    + (T.length && nOps < 7 ? " Warning: fewer than 7 operators -- the switch is not reliable with so few." : "");
 }
 
 $("btnAgain").addEventListener("click", () => {

@@ -1109,7 +1109,7 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
 <div class="stage hidden" id="stageBrief">
   <div class="card">
     <h2 id="briefTitle">Session 1/3</h2>
-    <p class="lead" id="briefText"></p>
+    <div class="lead" id="briefText"></div>
     <button class="btn" id="btnStartSession">Start session</button>
   </div>
 </div>
@@ -5187,22 +5187,12 @@ $("btnStartTests").addEventListener("click", async () => {
 function showBrief(){
   const plan = EV.plan[EV.sessionIdx];
   $("briefTitle").textContent = `Session ${EV.sessionIdx + 1}/${EV.plan.length}`;
-  const banner = `<div style="background:var(--panel2);border:1px solid var(--strong);border-left:3px solid var(--accent);border-radius:8px;padding:12px;margin-bottom:14px;font-size:14px">
-         <b>You choose the direction on every signal.</b><br>
-         Open one position per signal, <b style="color:var(--green)">Buy</b> or <b style="color:var(--red)">Sell</b>. As soon as you enter, both buttons lock until the next signal.
-       </div>`;
-  $("briefText").innerHTML = banner +
-    `NQ futures market replay, in real time. The clock hours are hidden.<br>
-     Authorization signals fire when the price reaches a key level of the desk, drawn on your charts in violet with its zone. <b>This session ends after your ${plan.trades}th trade.</b><br>
-     A signal that fires while you are still in a trade is skipped: simply take the next one.<br>
-     On <b>each signal you open one position of ${CONFIG.qty} ${CONFIG.symbol}</b>, in the direction you choose.<br>
-     Entry window: <b>3 minutes</b> per signal. After that, the signal counts as missed.<br>
-     Stop loss placed automatically at <b>${(CONFIG.maxSlTicks * 0.25).toFixed(2)} points</b> (${CONFIG.maxSlTicks} ticks): you can bring it closer, never further.<br>
-     Take profit: click <b>Take profit on chart</b>, then click the chart where you want to exit, and drag the line to adjust it${MOBILE_SIM ? '' : ` (<b>+TP</b> also places one ${(CONFIG.maxSlTicks * 0.25 * CONFIG.tpDefaultR).toFixed(0)} points away)`}. <b>Close</b> exits the trade at the market.<br>
-     Order flow tools (VP, PREV, CVD, BIG), indicators and drawings are available at the top of the charts.<br>
-     Real trading costs are applied: 2 ticks of slippage when you enter and when you close manually, plus 1 tick of commission. A stop or a take profit is executed at its own price. Results are shown in dollars, <b>net</b> of these costs.<br>
-     "Next signal" fast-forwards the replay to just before the next authorization.<br>
-     Pause is allowed between signals only.`;
+  /* v25.2 : briefing reduit a trois informations */
+  $("briefText").innerHTML = `<div class="pres-pts">
+      <div class="w-step"><b>${plan.trades} trades</b><i>The session ends after your ${plan.trades}th trade.</i></div>
+      <div class="w-step"><b>${CONFIG.qty} ${CONFIG.symbol} per signal</b><i>Buy or Sell, within 3 minutes.</i></div>
+      <div class="w-step"><b>Stop ${(CONFIG.maxSlTicks * 0.25).toFixed(0)} points</b><i>Placed for you. Your take profit, your exit.</i></div>
+    </div>`;
   $("stageBrief").classList.remove("hidden");
   window.scrollTo(0, 0);
 }

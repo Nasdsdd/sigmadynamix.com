@@ -573,6 +573,10 @@
   details.faq .w-steps{padding:2px 12px 12px;margin:0;color:var(--text)}
   details.faq .w-step{padding:14px 14px 16px;line-height:normal}
   details.faq .w-step i{color:var(--muted)}
+  .pres-pts{display:flex;flex-direction:column;gap:14px;margin:18px 0 26px;text-align:left}
+  .pres-pts .w-step{padding:16px 18px 18px}
+  .pres-pts .w-step b{margin:0 0 6px;font-size:17px}
+  .pres-pts .w-step i{font-size:14px}
   .gtiers{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
   /* colonne flex + interlignes serres : sans cela, le <b> inline herite du
      line-height 1.5 de la FAQ et cree ~4px d'espace fantome sous la valeur,
@@ -1057,15 +1061,12 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
 <div class="stage hidden" id="stagePres">
   <div class="card">
     <h2>Strategy presentation</h2>
-    <p class="lead">
-      Before the tests, watch a short live demonstration of how our operators work.<br><br>
-      At Sigma Dynamix, the desk finds the <b>key level zones</b> of the day, drawn on your charts. When the price reaches one of them, an <b style="color:var(--link)">authorization signal</b> lights up: from that zone, <b>you decide how and when to enter</b>. You have plenty of time to wait for your setup, or you can enter right on the signal. You choose the direction, buy or sell, and you <b>manage the trade</b>.<br><br>
-      <b style="color:var(--red)">Taking every signal is mandatory.</b> Your evaluation compares you with other operators on the same signals, so a signal you let expire cannot be scored and counts against you.<br><br>
-      <b>One trade per authorization, 1 NQ contract.</b> You have <b>3 minutes</b> to enter with <b style="color:var(--green)">Buy</b> or <b style="color:var(--red)">Sell</b>. An authorization is <b>not an order to enter immediately</b>: it tells you the price is in a zone where you may trade. You can wait for a better price before opening your position.<br><br>
-      A <b style="color:var(--red)">stop loss</b> is placed automatically from your entry. You can bring it closer at any time, never move it further. You place your own <b style="color:var(--green)">take profit</b> directly on the chart, then drag the line where you want. You can also close the trade at the market at any time.<br><br>
-      You trade on the <b>same platform as our operators</b>, with the <b>order flow tools</b> of the desk: volume profile, previous session, delta (CVD) and big orders, plus indicators and drawing tools. They give you the context.<br><br>
-      The demo replays <b>three real trades</b> on two days of the NQ market. We recommend watching it in full. If you already know how to trade, you can skip it at any time with the button at the top of the screen.
-    </p>
+    <!-- v25.2 : presentation reduite a trois points -->
+    <div class="pres-pts">
+      <div class="w-step"><b>Key levels</b><i>The desk marks the key zones of the day. When the price reaches one, you receive a trading authorization.</i></div>
+      <div class="w-step"><b>Every signal counts</b><i>Take every authorization: it is how we evaluate all traders on the same signals.</i></div>
+      <div class="w-step hl"><b>One trade per authorization</b><i>1 NQ. You choose buy or sell, when to enter within 3 minutes, and how to manage your trade.</i></div>
+    </div>
     <p class="err hidden" id="presErr"></p>
     <button class="btn" id="btnStartDemo">▶ Watch the demo</button>
   </div>

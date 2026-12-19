@@ -217,8 +217,11 @@
   .q .qt{font-size:15px;font-weight:600;margin-bottom:10px}
   .opt{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);
     border-radius:var(--r-ctl);margin-bottom:8px;cursor:pointer;font-size:14px;background:var(--panel2);
-    transition:border-color .2s,background-color .2s}
-  .opt:hover{border-color:var(--accent);background:rgba(0,96,248,.08)}
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .opt input{touch-action:manipulation}
+  /* v25.2 : la reponse choisie s'allume tout de suite, sans transition */
+  .opt:has(input:checked){border-color:var(--accent);background:rgba(0,96,248,.14)}
+  @media (hover:hover){ .opt:hover{border-color:var(--accent);background:rgba(0,96,248,.08)} }
   .opt input{accent-color:var(--accent)}
   .qnote{font-size:13px;color:var(--muted);margin:-2px 0 10px}
   .qwarn{margin-top:10px;padding:11px 13px;border-radius:var(--r-ctl);font-size:13.5px;line-height:1.55;
@@ -566,6 +569,14 @@
   details.faq summary{padding:10px 12px;cursor:pointer;font-weight:600;color:var(--text)}
   details.faq[open] summary{color:var(--link)}
   details.faq div{padding:0 12px 10px;color:var(--muted);line-height:1.5}
+  /* v25.2 : les trois etapes affichees dans la FAQ (« What happens if I am selected? ») */
+  details.faq .w-steps{padding:2px 12px 12px;margin:0;color:var(--text)}
+  details.faq .w-step{padding:14px 14px 16px;line-height:normal}
+  details.faq .w-step i{color:var(--muted)}
+  .pres-pts{display:flex;flex-direction:column;gap:14px;margin:18px 0 26px;text-align:left}
+  .pres-pts .w-step{padding:16px 18px 18px}
+  .pres-pts .w-step b{margin:0 0 6px;font-size:17px}
+  .pres-pts .w-step i{font-size:14px}
   .gtiers{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
   /* colonne flex + interlignes serres : sans cela, le <b> inline herite du
      line-height 1.5 de la FAQ et cree ~4px d'espace fantome sous la valeur,
@@ -999,8 +1010,7 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
 <!-- ===== FAQ (après le questionnaire) ===== -->
 <div class="stage hidden" id="stageFaq">
   <div class="card">
-    <h2>Good — a few things to know</h2>
-    <p class="lead">Quick answers about the role, before the strategy presentation.</p>
+    <h2>A few things to know</h2>
     <div id="faqList"></div>
     <button class="btn" id="btnFaqNext">Continue</button>
   </div>
@@ -1051,15 +1061,12 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
 <div class="stage hidden" id="stagePres">
   <div class="card">
     <h2>Strategy presentation</h2>
-    <p class="lead">
-      Before the tests, watch a short live demonstration of how our operators work.<br><br>
-      At Sigma Dynamix, the desk finds the <b>key level zones</b> of the day, drawn on your charts. When the price reaches one of them, an <b style="color:var(--link)">authorization signal</b> lights up: from that zone, <b>you decide how and when to enter</b>. You have plenty of time to wait for your setup, or you can enter right on the signal. You choose the direction, buy or sell, and you <b>manage the trade</b>.<br><br>
-      <b style="color:var(--red)">Taking every signal is mandatory.</b> Your evaluation compares you with other operators on the same signals, so a signal you let expire cannot be scored and counts against you.<br><br>
-      <b>One trade per authorization, 1 NQ contract.</b> You have <b>3 minutes</b> to enter with <b style="color:var(--green)">Buy</b> or <b style="color:var(--red)">Sell</b>. An authorization is <b>not an order to enter immediately</b>: it tells you the price is in a zone where you may trade. You can wait for a better price before opening your position.<br><br>
-      A <b style="color:var(--red)">stop loss</b> is placed automatically from your entry. You can bring it closer at any time, never move it further. You place your own <b style="color:var(--green)">take profit</b> directly on the chart, then drag the line where you want. You can also close the trade at the market at any time.<br><br>
-      You trade on the <b>same platform as our operators</b>, with the <b>order flow tools</b> of the desk: volume profile, previous session, delta (CVD) and big orders, plus indicators and drawing tools. They give you the context.<br><br>
-      The demo replays <b>three real trades</b> on two days of the NQ market. We recommend watching it in full. If you already know how to trade, you can skip it at any time with the button at the top of the screen.
-    </p>
+    <!-- v25.2 : presentation reduite a trois points -->
+    <div class="pres-pts">
+      <div class="w-step"><b>Key levels</b><i>The desk marks the key zones of the day. When the price reaches one, you receive a trading authorization.</i></div>
+      <div class="w-step"><b>Every signal counts</b><i>Take every authorization: it is how we evaluate all traders on the same signals.</i></div>
+      <div class="w-step hl"><b>One trade per authorization</b><i>1 NQ. You choose buy or sell, when to enter within 3 minutes, and how to manage your trade.</i></div>
+    </div>
     <p class="err hidden" id="presErr"></p>
     <button class="btn" id="btnStartDemo">▶ Watch the demo</button>
   </div>
@@ -1309,44 +1316,31 @@ const CONFIG = {
 
 const QUESTIONNAIRE = {
   minScore: 0,   // plus rien d'éliminatoire : le score sert uniquement au classement côté Sigma Dynamix
-  /* barème total : 32 points depuis v8.0 (34 en v7.5 — la question sur le
-     matériel/connexion a été retirée, elle valait 2 points). */
+  /* bareme total : 11 points depuis v25.2 (5 questions, dont les annees d'experience sans points) */
   questions: [
-    { text: "Do you have experience in short-term intraday trading, with trades that typically last a few minutes between entry and exit?",
-      options: [
-        { label: "Yes, more than 2 years", points: 4 },
-        { label: "Yes, between 6 months and 2 years", points: 3 },
-        { label: "Yes, less than 6 months", points: 1 },
-        { label: "No, I haven't traded intraday yet", points: 0 } ]},
-    { text: "Have you traded futures contracts?",
-      options: [
-        { label: "Yes, regularly", points: 3 },
-        { label: "Yes, occasionally", points: 2 },
-        { label: "No, other instruments only (CFDs, stocks, crypto...)", points: 1 },
-        { label: "No trading experience with futures or similar", points: 0 } ]},
+    /* v25.2 : questionnaire ramene a 5 questions (ordre et textes revus) */
     { text: "How many years of trading experience do you have?",
       type: "years", min: 0, max: 5, points: 0 },
-    { text: "Are you available to trade every weekday between 9:45 and 10:30 AM New York time?",
+    { text: "Do you have experience in short-term intraday trading?",
+      options: [
+        { label: "I haven't traded short term yet", points: 0 },
+        { label: "Less than 2 years", points: 2 },
+        { label: "More than 2 years", points: 4 } ]},
+    { text: "Are you available to trade every weekday between 9:45 and 10:10 AM New York time?",
       options: [
         { label: "Yes, every weekday", points: 3 },
         { label: "Most weekdays", points: 1 },
         { label: "Rarely at that time", points: 0 } ]},
-    { text: "This is a side job — around 30 minutes of trading per day, not a full-time position. Does that match what you are looking for?",
+    { text: "This is a side job: around 30 minutes of trading per day, not a full-time position. Does that match what you are looking for?",
       options: [
         { label: "Yes, a short daily side job is exactly what I want", points: 2 },
         { label: "I would prefer more hours, but I'm interested", points: 1 },
         { label: "I was looking for a full-time position", points: 0 } ]},
-    { text: "In our model, operators execute signals generated by the firm's strategy — you do not trade your own analysis. How do you feel about that?",
-      options: [
-        { label: "Very comfortable: execution is a skill in itself", points: 3 },
-        { label: "Comfortable, though I would sometimes want to add my view", points: 1 },
-        { label: "I prefer trading my own analysis", points: 0 } ]},
-    { text: "Which operating system do you use?",
-      note: "Our trading software runs on Windows only.",
+    { text: "What would you like to trade on?",
       options: [
         { label: "Windows", points: 2 },
-        { label: "Other (macOS, Linux...)", points: 0,
-          warn: "Please note: our trading software only runs on Windows. To work with us you will need access to a Windows computer. You can still complete this assessment." } ]}
+        { label: "Other computer (Mac, Linux...)", points: 0 },
+        { label: "Mobile", points: 0 } ]}
   ]
 };
 
@@ -1420,7 +1414,7 @@ function sdTrack(event, payload){
   }catch(e){}
 }
 
-const BUILD = "v25.1";   // incrémenté à chaque livraison — vérifie ce numéro après chaque upload
+const BUILD = "v25.2";   // incrémenté à chaque livraison — vérifie ce numéro après chaque upload
 document.addEventListener("DOMContentLoaded", ()=>{
   $("buildTag").textContent = "· " + BUILD + (CONFIG.env==="PRODUCTION" ? "" : " · TEST");
 });
@@ -4727,10 +4721,16 @@ $("btnVideoNext").addEventListener("click", ()=>{
   sdTrack("cta_click", { label: $("btnVideoNext").textContent.trim() });
   $("stageVideo").classList.add("hidden");
   if(RESUME && applyResume()){                 // v20 : lien personnel, questionnaire déjà rempli
-    $("stageFaq").classList.remove("hidden"); window.scrollTo(0, 0); return;
+    $("stageFaq").classList.remove("hidden"); toTop(); return;
   }
   $("stage1").classList.remove("hidden");
+  toTop();
 });
+/* v25.2 : nouvel ecran toujours affiche depuis le haut (sur mobile, le navigateur garde sinon la position du bouton) */
+function toTop(){
+  window.scrollTo(0, 0);
+  requestAnimationFrame(() => { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; });
+}
 if(RESUME) $("btnVideoNext").textContent = "Continue my application →";
 $("btnSubmitForm").textContent = "Continue →";
 
@@ -5038,49 +5038,18 @@ async function requestSession(){
    FAQ
    ================================================================ */
 const FAQ = [
-  ["Do I have to take a trade on every signal?",
-   "Yes. Every authorization you receive is <b>mandatory</b>: you open one position, and <b>you choose its direction</b>, buy or sell. A signal you let expire counts against your evaluation. A signal that fires while you are still in a trade is simply skipped, and you take the next one. Each session ends after <b>6 or 7 trades</b>, about 20 trades in total."],
-  ["Do I choose whether to buy or sell?",
-   "Yes. The signal tells you <b>when</b> you are authorized to trade; the <b>direction</b> is your decision, on every signal. You see both a Buy and a Sell button. As soon as you enter, both lock until the next signal. One position per signal, 1 NQ contract."],
-  ["Should I always trade the same direction?",
-   "No. Every signal is a new decision. Watch how the price behaves right after the authorization and take the side that offers you the better entry. We look at your results across all signals, not at a preferred direction."],
-  ["Where do the signals come from?",
-   "The desk marks key price levels before the session. When the price reaches one of them, every operator receives the same authorization at the same time. A level can fire several times in a session, but only after the price has moved away from it and come back."],
-  ["Once authorized, how much time do I have to enter?",
-   "You have 3 minutes per signal to open your position. An authorization is not an order to enter immediately: it tells you the price is in a zone where you may trade. You can enter straight away, or wait a minute for a better price within that time."],
-  ["How many points do traders typically target?",
-   "Usually 20 to 30 NQ points, that is $400 to $600 on one NQ contract ($20 per point). When the market moves strongly in your favour, you can let the trade run and go for more: read the move, the targets are yours."],
-  ["How do the stop loss and take profits work?",
-   "Your stop loss is placed automatically 20 points (80 ticks) from your entry. You can bring it closer at any time, to break-even or beyond, but never move it further. The take profit is yours: click Take profit on chart, then click the chart where you want to exit, and drag the line to adjust it (on a computer, +TP also places one 40 points away, twice the stop). Close exits the trade at the market at any time."],
-  ["How should I manage my entry?",
-   "Always hunt the best price and never chase: if you buy, wait for a slight dip and enter lower; if you sell, wait for a push and enter higher. Your entry price is what makes the difference, so patience on your own entry matters most."],
+  /* v25.2 : FAQ reduite ; « selected » montre seulement les trois etapes (bulles de l'accueil) */
+  ["What happens if I am selected?", "@STEPS@"],
   ["How is my variable compensation calculated?",
    "50% of net profits."],
   ["How does the minimum guarantee work?",
    "If your variable compensation is lower than the guaranteed minimum for that month, the company pays the difference. The split itself never changes: it is always <b>50% of net profits</b>.<div class='gtiers'><div class='gtier'><span>MONTH 1</span><b>50%</b><em>PROFIT SPLIT<br>No minimum</em></div><div class='gtier'><span>MONTH 2</span><b>50%</b><em>+ MIN GUARANTEE<br><u>$1,000/mo</u></em></div><div class='gtier hl'><span>MONTH 3 ONWARD</span><b>50%</b><em>+ MIN GUARANTEE<br><u>$2,000/mo</u></em></div></div>"],
   ["How and when will I be paid?",
    "If selected, by bank transfer at the beginning of each month."],
-  ["What happens if I am selected?",
-   "A two-week evaluation on the Terminal first, under live session conditions, closed by a full review of your performance over the period. It confirms that what you showed here holds day after day. This evaluation period is <b>not compensated</b>. Compensation starts when you move to live sessions on desk capital.<div class='steps'><div class='step'><span>STEP 01</span><b>Online assessment</b><i>The simulation you are about to take. 20 to 30 minutes.</i></div><div class='step'><span>STEP 02</span><b>Two-week evaluation</b><i>Daily sessions on the Terminal alongside the desk, closed by a full performance review at the end.</i></div><div class='step hl'><span>STEP 03</span><b>Live desk capital</b><i>Firm signals on firm capital. One session a day, around 30 minutes. Compensation starts.</i></div></div>"]
+  ["Do I have to take a trade on every signal?",
+   "Yes. Every authorization you receive is <b>mandatory</b>: you open one position, and <b>you choose its direction</b>, buy or sell. A signal you let expire counts against your evaluation. A signal that fires while you are still in a trade is simply skipped, and you take the next one. Each session ends after <b>6 or 7 trades</b>, about 20 trades in total."]
 ];
-/* Les trois questions de rémunération passent en tête, dans cet ordre. Le montant garanti ne figure plus dans les annonces : le
-   candidat arrive sans le connaître, il doit le trouver tout de suite.
-   Repérage par préfixe : certaines questions contiennent des guillemets
-   échappés, une égalité stricte y serait fragile. */
-const FAQ_FIRST = [
-  "What happens if I am selected",
-  "How is my variable compensation",
-  "How does the minimum guarantee",
-  "How and when will I be paid"
-];
-function faqOrdered(){
-  const head = [];
-  FAQ_FIRST.forEach(p => {
-    const row = FAQ.find(r => r[0].indexOf(p) === 0);
-    if(row) head.push(row);
-  });
-  return head.concat(FAQ.filter(r => !head.includes(r)));
-}
+function faqOrdered(){ return FAQ; }
 
 function renderFaq(){
   const w = $("faqList");
@@ -5089,7 +5058,8 @@ function renderFaq(){
     const d = document.createElement("details");
     d.className = "faq";
     d.open = true;         // tout déplié : le candidat ne clique pas pour lire
-    d.innerHTML = `<summary>${q}</summary><div>${a}</div>`;
+    const body = a === "@STEPS@" ? ((document.querySelector("#stageVideo .w-steps") || {}).outerHTML || "") : a;
+    d.innerHTML = `<summary>${q}</summary><div>${body}</div>`;
     w.appendChild(d);
   });
 }

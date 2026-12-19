@@ -736,7 +736,9 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
      Graphique plein ecran, barre d'actions fixe en bas, details dans un tiroir.
      ================================================================ */
   body.mob.simOn{overflow:hidden;overscroll-behavior:none}
-  body.mob.simOn header{padding:6px 10px;gap:8px;height:46px}
+  /* v25.2 : en-tete fixe pendant la demo et les sessions. Sinon Safari iOS fait glisser la page
+     sous la barre d'etat et laisse un vide entre l'en-tete et le graphique. */
+  body.mob.simOn header{padding:6px 10px;gap:8px;height:46px;position:fixed;top:0;left:0;right:0;z-index:95}
   body.mob.simOn header img{width:28px;height:28px}
   body.mob.simOn header > div:not(.hstat){display:none}
   body.mob.simOn .hstat{margin-left:0;flex:1;justify-content:space-between;gap:6px;font-size:12.5px}
@@ -2976,6 +2978,7 @@ async function startDemo(withTour){
   MODE = "demo"; demoPaused = false;
   applySessionSettings(false);           // v6.3 : la demo garde les reglages standard
   demoSaveSettings();
+  demoAxisLabels(true);                  // v25.2 : demo sans les prix des niveaux sur l'echelle de droite
   $("btnDemoPause").textContent = "⏸ Pause";
   $("demoBar").classList.remove("hidden");
   $("charts").classList.add("demoOn"); layUnderBar();   // la barre des graphiques descend sous celle de la demo
@@ -3216,7 +3219,16 @@ function waitSpeechThen(fn){
     if(performance.now() - lastSpeechActivity > 25000){ liveUtterances.clear(); fire(); }
   }, 400);
 }
+/* v25.2 : pendant la demo, les niveaux, l'ORB et le volume profile n'ont pas d'etiquette de prix
+   sur l'echelle (leur nom reste ecrit sur le graphique). Le reglage du candidat revient a la fin. */
+function demoAxisLabels(off){
+  if(off){ if(window.__axisKeep == null) window.__axisKeep = VIEW.lblAxis; VIEW.lblAxis = false; }
+  else if(window.__axisKeep != null){ VIEW.lblAxis = window.__axisKeep; window.__axisKeep = null; }
+  else return;
+  try{ viewPaint(); applyLineLabels(); PANES.forEach(p => { if(p.fPrim) p.fPrim.touch(); }); drawUpdate(); }catch(e){}
+}
 function endDemo(){
+  demoAxisLabels(false);
   if(MODE!=="demo") return;
   stopClock();
   clearTimeout(S.autopilotT);
@@ -3529,7 +3541,8 @@ function flowSyncLines(){
 }
 
 /* ---- graphiques : series et dessins propres au flow ---- */
-const FLOW_OFF_MARGINS = { top:0.1, bottom:0.1 }, FLOW_CVD_MARGINS = { top:0.06, bottom:0.30 };
+/* v25.2 : sur telephone, marge haute plus grande : les bougies passent sous les menus « 1 minute / Indicators » */
+const FLOW_OFF_MARGINS = MOBILE_SIM ? { top:0.18, bottom:0.08 } : { top:0.1, bottom:0.1 }, FLOW_CVD_MARGINS = { top:0.06, bottom:0.30 };
 function flowAttachPanes(){
   for(const p of PANES){
     if(p.flowAttached) continue;
@@ -3829,7 +3842,7 @@ function paneRelayout(p){
   const n = bands.length;
   if(!n){ p.series.priceScale().applyOptions({ scaleMargins:FLOW_OFF_MARGINS }); return; }
   const pb = n === 1 ? 0.30 : n === 2 ? 0.46 : n === 3 ? 0.56 : 0.62;
-  p.series.priceScale().applyOptions({ scaleMargins:{ top:0.06, bottom:pb } });
+  p.series.priceScale().applyOptions({ scaleMargins:{ top: MOBILE_SIM ? 0.16 : 0.06, bottom:pb } });
   const s0 = 1 - pb + 0.02, h = (1 - s0 - 0.01) / n;
   bands.forEach((k, i) => {
     const m = { top: s0 + i * h + 0.005, bottom: Math.max(0.005, 1 - (s0 + (i + 1) * h) + 0.005) };

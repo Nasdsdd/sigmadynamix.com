@@ -1417,7 +1417,7 @@ function sdTrack(event, payload){
   }catch(e){}
 }
 
-const BUILD = "v25.3";   // incrémenté à chaque livraison — vérifie ce numéro après chaque upload
+const BUILD = "v25.4";   // incrémenté à chaque livraison — vérifie ce numéro après chaque upload
 document.addEventListener("DOMContentLoaded", ()=>{
   $("buildTag").textContent = "· " + BUILD + (CONFIG.env==="PRODUCTION" ? "" : " · TEST");
 });
@@ -2302,8 +2302,14 @@ try{
 }catch(e){}
 /* v6.5 -- etiquettes masquables (menu VIEW) : keep = ligne d'ordre (position, stop, TP, entree /
    sortie), jamais masquee. Les autres (niveaux, ORB, volume profile, dessins) suivent VIEW. */
+/* v25.4 : sur telephone, seuls l'ORB et le POC gardent leur nom et leur prix ; les autres
+   lignes (niveaux cles, zones, VAH, VAL, seance precedente) restent tracees, sans etiquette. */
+function lblOnPhone(l){
+  return !MOBILE_SIM || l.o.color === DRAW_BLUE || ["ORB high", "ORB low", "POC"].includes(l.o.title);
+}
 function lineOpts(l){
   if(l.keep) return l.o;
+  if(!lblOnPhone(l)) return Object.assign({}, l.o, { title:"", axisLabelVisible:false });
   return Object.assign({}, l.o, { title: (VIEW.lblChart && VIEW.lblAxis) ? l.o.title : "",
                                   axisLabelVisible: VIEW.lblAxis ? l.o.axisLabelVisible : false });
 }
@@ -3031,8 +3037,8 @@ function runDemoTrades(){
   const run = ++demoRunId;
   const live = () => MODE==="demo" && run===demoRunId;
   /* v25.3 : la regle en deux phrases, pendant que le prix monte vers le niveau */
-  const L1 = "We only trade key levels. When price reaches one, you receive an authorization.";
-  const L2 = "You then have three minutes to enter. A stop loss is placed for you, twenty points away.";
+  const L1 = "We only trade key levels: authorizations come only when price reaches one of them.";
+  const L2 = "From there, you have three minutes to choose your entry. A stop loss is placed for you, twenty points away.";
   S.demoIntro = true;
   demoBlinkLevels(4000);
   if(!demoPaused){ S.lastFrame = performance.now(); runClock(); }
@@ -3105,7 +3111,14 @@ function buildDemoScript(){
         closePos(true);
         say("We exit at plus " + Math.floor((S.demoLastUsd || 0) / CONFIG.pointValue) + " points.");
         S.winEndMs = S.marketMs;
-        waitSpeechThen(endDemo);
+        const run = demoRunId;
+        waitSpeechThen(() => {
+          if(MODE !== "demo" || run !== demoRunId) return;
+          stopClock();
+          $("btnSkip").disabled = false; $("btnSkip").classList.add("blink");
+          say("Between two trades, click Next to go straight to the next level.");
+          waitSpeechThen(endDemo);
+        });
     }}
   ];
   S.scriptIdx = 0; S.scriptPrevAt = S.marketMs;
@@ -4123,7 +4136,7 @@ function drawLineNames(p, ctx, W){
   if(!(VIEW.lblChart && !VIEW.lblAxis)) return;
   ctx.font = "10.5px ui-monospace, Menlo, Consolas, monospace"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
   for(const l of LINES){
-    if(l.keep || !l.o.title) continue;
+    if(l.keep || !l.o.title || (MODE !== "demo" && !lblOnPhone(l))) continue;
     const y = p.series.priceToCoordinate(l.price); if(y == null) continue;
     const w = ctx.measureText(l.o.title).width, x = W - w - 10;
     ctx.fillStyle = l.o.color; ctx.fillRect(x - 4, y - 8, w + 8, 16);
@@ -4263,7 +4276,7 @@ class FlowPrimitive {
           ctx.strokeStyle = "rgba(244,114,182,.8)"; ctx.lineWidth = 1 * hr; ctx.strokeRect(x1 - w, yy - 8 * vr, w, 16 * vr);
           ctx.fillStyle = "#F9A8D4"; ctx.fillText(txt, x1 - 5 * hr, yy);
         };
-        if(VIEW.lblChart){   // v6.5
+        if(VIEW.lblChart && !MOBILE_SIM){   // v6.5 ; v25.4 : pas sur telephone
           up.forEach((t, i) => tag(t, (54 + i * 20) * vr));   // sous la barre CHARTS / FLOW
           down.forEach((t, i) => tag(t, bottomEdge - (14 + i * 20) * vr));
         }

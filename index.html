@@ -87,6 +87,18 @@ tailwind.config = {
             mask-image: linear-gradient(90deg,
       #000 0%, rgba(0,0,0,.40) 45%, rgba(0,0,0,.08) 72%, rgba(0,0,0,0) 100%);
   }
+
+  /* ══ BOUTON « VIEW OPENINGS » — liseré lumineux, affiché seulement si HIRING_OPEN ══ */
+  .nav-open{display:none;position:relative;overflow:hidden;padding:1.5px;border-radius:11px;background:#24407A;
+    color:#E9EEF8;font-size:13.5px;font-weight:500;line-height:20px;white-space:nowrap}
+  .nav-open::before{content:"";position:absolute;left:50%;top:50%;width:180px;height:180px;margin:-90px 0 0 -90px;
+    background:conic-gradient(from 0deg,rgba(79,140,255,0) 0 62%,#4F8CFF 82%,#FFFFFF 96%,rgba(79,140,255,0) 100%);
+    animation:navOpenTour 3.6s linear infinite}
+  .nav-open>span{position:relative;display:block;padding:8px 16px;border-radius:9.5px;background:#0B1630;transition:background-color .2s ease}
+  .nav-open:hover>span{background:#12306B}
+  @keyframes navOpenTour{to{transform:rotate(360deg)}}
+  @media (min-width:640px){.nav-open.is-open{display:inline-block}}
+  @media (prefers-reduced-motion:reduce){.nav-open::before{animation:none!important}}
 </style>
 </head>
 
@@ -113,7 +125,7 @@ tailwind.config = {
       <a href="faq.html" class="text-[13.5px] text-muted transition-colors duration-200 hover:text-fg">FAQ</a>
     </div>
     <div style="white-space:nowrap" class="flex items-center gap-3">
-      <a id="navCta" href="#careers" class="hidden cursor-pointer rounded-ctl border border-strong px-4 py-2 text-[13.5px] font-medium transition-colors duration-200 hover:border-blue hover:bg-blue/10 sm:inline-block">View openings</a>
+      <a id="navCta" href="#careers" class="nav-open"><span>View openings</span></a>
       <a href="login.html" class="hidden cursor-pointer rounded-ctl border border-strong px-4 py-2 text-[13.5px] font-medium transition-colors duration-200 hover:border-blue hover:bg-blue/10 sm:inline-block">Dashboard</a>
       <a href="terminal/" class="cursor-pointer rounded-ctl bg-blue px-4 py-2 text-[13.5px] font-semibold text-white transition-colors duration-200 hover:bg-[#1A72FF]">Trading Terminal</a>
     </div>
@@ -745,11 +757,11 @@ document.addEventListener("DOMContentLoaded", function(){
   }
 });
 
-/* ── Recrutement ouvert : le bouton de navigation mène au test. ───── */
+/* ── Recrutement ouvert : le bouton « View openings » apparaît dans le menu. ───── */
 document.addEventListener("DOMContentLoaded", function(){
   if(!HIRING_OPEN) return;
   var cta = document.getElementById("navCta");
-  if(cta){ cta.href = "/assessment/"; cta.textContent = "Take the assessment"; }
+  if(cta) cta.classList.add("is-open");
 });
 
 /* ── Fenêtre d'intake ─────────────────────────────────────────────── */

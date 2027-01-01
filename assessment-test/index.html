@@ -1319,7 +1319,7 @@ const CONFIG = {
 
 const QUESTIONNAIRE = {
   minScore: 0,   // plus rien d'éliminatoire : le score sert uniquement au classement côté Sigma Dynamix
-  /* bareme total : 11 points depuis v25.2 (5 questions, dont les annees d'experience sans points) */
+  /* bareme total : 9 points depuis v25.5 (4 questions, dont les annees d'experience sans points) ; 11 en v25.2 */
   questions: [
     /* v25.2 : questionnaire ramene a 5 questions (ordre et textes revus) */
     { text: "How many years of trading experience do you have?",
@@ -1338,12 +1338,7 @@ const QUESTIONNAIRE = {
       options: [
         { label: "Yes, a short daily side job is exactly what I want", points: 2 },
         { label: "I would prefer more hours, but I'm interested", points: 1 },
-        { label: "I was looking for a full-time position", points: 0 } ]},
-    { text: "What would you like to trade on?",
-      options: [
-        { label: "Windows", points: 2 },
-        { label: "Other computer (Mac, Linux...)", points: 0 },
-        { label: "Mobile", points: 0 } ]}
+        { label: "I was looking for a full-time position", points: 0 } ]}
   ]
 };
 
@@ -1417,7 +1412,7 @@ function sdTrack(event, payload){
   }catch(e){}
 }
 
-const BUILD = "v25.4";   // incrémenté à chaque livraison — vérifie ce numéro après chaque upload
+const BUILD = "v25.5";   // incrémenté à chaque livraison — vérifie ce numéro après chaque upload
 document.addEventListener("DOMContentLoaded", ()=>{
   $("buildTag").textContent = "· " + BUILD + (CONFIG.env==="PRODUCTION" ? "" : " · TEST");
 });
@@ -4672,6 +4667,8 @@ function applyResume(){
   const j = RESUME; if(!j) return false;
   candidate.first = j.f; candidate.last = j.l || ""; candidate.email = String(j.e).toLowerCase();
   candidate.countryCode = j.cc || ""; candidate.country = j.cn || "";
+  /* v25.5 : liens envoyes avec l'ancien questionnaire a 5 questions : la 5e (plateforme) est ignoree */
+  if(Array.isArray(j.a) && j.a.length === 5) j.a = j.a.slice(0, 4);
   candidate.answers = []; let score = 0, okShape = Array.isArray(j.a) && j.a.length === QUESTIONNAIRE.questions.length;
   if(okShape) QUESTIONNAIRE.questions.forEach((q, qi) => {
     const v = j.a[qi];

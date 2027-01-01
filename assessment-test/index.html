@@ -55,7 +55,7 @@
 </script>
 
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -804,22 +804,6 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
   body.mob #btnTpChart{padding:9px 0}
   body.mob #btnTpChart br{display:none}
   body.mob #stHelp{display:none}
-  body.mob #mSlRow{display:grid;grid-template-columns:34px 1fr 1fr auto;gap:6px;align-items:center}
-  body.mob #mSlRow label{font-size:11px;color:var(--muted)}
-  body.mob #mSlVal{font-size:12px;color:#EF4444;min-width:64px;text-align:right}
-
-  /* ---- tiroir de details (niveaux, journal, config) ---- */
-  body.mob #mMore{position:absolute;right:8px;top:8px}
-  body.mob #mSheet{position:fixed;left:0;right:0;bottom:0;max-height:72dvh;overflow-y:auto;z-index:120;
-    background:var(--panel);border-top:1px solid var(--strong);border-radius:18px 18px 0 0;
-    padding:10px 12px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.55);
-    transform:translateY(105%);transition:transform .22s ease}
-  body.mob #mSheet.open{transform:none}
-  body.mob #mSheetBg{position:fixed;inset:0;z-index:119;background:rgba(0,0,0,.45);display:none}
-  body.mob #mSheetBg.open{display:block}
-  body.mob #mSheet .grab{width:42px;height:4px;border-radius:4px;background:var(--strong);margin:0 auto 10px}
-  body.mob #mSheet .pbox{margin-bottom:10px}
-  body.mob #mSheetClose{width:100%;margin-top:4px}
 
   /* ---- telephone a l'horizontale : graphique a gauche, actions a droite ---- */
   @media (orientation:landscape) and (max-height:500px){
@@ -863,12 +847,98 @@ input[type=password]:focus{outline:none;border-color:var(--accent)}
     body.mob #mSigTxt{flex:1 1 calc(100% - 90px);order:1}
     body.mob #mSig #lampWrap{order:0}
     body.mob #mSig .mbtn{flex:1 1 40%;height:32px;order:3}
-    body.mob #mSig #mMoreBtn{flex:0 0 40px;order:2;padding:0}
     body.mob #orderBox .tbtn{padding:11px 0;font-size:16px}
     body.mob #closeRow #btnClose{padding:10px 6px;font-size:14px}
-    body.mob #mSlRow{grid-template-columns:26px 1fr 1fr auto}
-    body.mob #mSlVal{min-width:58px;font-size:11px}
-    body.mob #btnTpChart{padding:10px 0}
+  }
+  /* ================================================================
+     v25.6 : PRESENTATION DU TERMINAL EN LIGNE SUR TELEPHONE
+     Prix en tete, statut centre, LONG/SHORT, Close all, Clear TP a gauche de
+     Take profit on chart, onglets en bas. Tient dans l'ecran sans reglage.
+     ================================================================ */
+  body.mob{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;
+    padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+  body.mob.simOn{touch-action:none;padding:0}
+  /* 16 px au moins : en dessous, Safari zoome sur le champ et la page reste decalee */
+  body.mob input,body.mob select,body.mob textarea,body.mob .chartBox .tfsel{font-size:16px!important}
+  body.mob .chartBox .tfsel{width:auto;height:30px;padding:0 24px 0 9px;font-family:var(--sans)} body.mob .indBtn{height:30px}
+  body.mob #layBar button{white-space:nowrap}
+  /* autorisation : Next et Pause sont inactifs, la place va au compte a rebours */
+  body.mob #mSig:has(#signalTxt.go) .mbtn{display:none}
+  body.mob.simOn header{height:calc(46px + env(safe-area-inset-top));padding-top:calc(6px + env(safe-area-inset-top));
+    border-bottom:1px solid var(--border)}
+  body.mob.simOn header:not(:has(#btnSkipDemo:not(.hidden))) > img{display:none}
+  body.mob #sim:not(.hidden){top:calc(46px + env(safe-area-inset-top));padding:0;gap:0}
+  body.mob #charts .chartBox{border-radius:0;border-left:none;border-right:none}
+  body.mob #charts{gap:0}
+  body.mob #layBar,body.mob #charts.demoOn #layBar{border:none;border-radius:0;background:var(--panel)}
+  body.mob #layBar #boMin{width:64px;padding:0 2px}
+  body.mob.simOn #hstat{align-items:center}
+  body.mob #mQuote{display:flex;align-items:baseline;gap:7px;white-space:nowrap}
+  body.mob #mQuote #quoteSym{font-size:13px;letter-spacing:0;font-weight:600;color:var(--muted)}
+  body.mob #mQuote #quote{font-size:21px;font-weight:800;color:#4D8DFF;letter-spacing:-.01em;min-width:5.1em}
+  body.mob #mDock{border:none;border-top:1px solid var(--strong);border-radius:0;gap:8px;padding:8px 12px 0}
+  body.mob .tfsel,body.mob .indBtn{touch-action:manipulation}
+  body.mob.mPos #mSig{min-height:24px;justify-content:center}
+  body.mob.mPos #mSig #lampWrap,body.mob.mPos #mSig .mbtn,body.mob.mPos #mSigTxt > div:first-child{display:none}
+  body.mob.mPos #aStatus{text-align:center;font-size:14px;color:var(--muted)}
+  body.mob.mPos #aStatus.warn{color:#F5A524}
+  body.mob.mPos #orderBox .btnrow{display:flex;margin-bottom:8px}
+  body.mob #orderBox .tbtn{border:1px solid transparent;border-radius:9px;padding:0;height:50px}
+  body.mob.mPos #orderBox .tbtn{background:var(--panel2);border-color:var(--border);color:var(--muted);opacity:.55}
+  body.mob.mPos #orderBox #btnBuy.held{background:rgba(34,197,94,.30);border-color:#34D399;color:#34D399;opacity:1}
+  body.mob.mPos #orderBox #btnSell.held{background:rgba(239,68,68,.28);border-color:#F87171;color:#F87171;opacity:1}
+  body.mob #closeRow{margin:0}
+  body.mob #closeRow #btnClose{height:46px;padding:0;font-size:16px;border-radius:9px}
+  body.mob #stBox{padding:0;margin:0}
+  body.mob #mTpRow{display:grid;grid-template-columns:1fr 1.35fr;gap:8px}
+  body.mob #mTpRow button{height:46px;margin:0;padding:0 6px;border-radius:9px;font:600 15px/1.15 var(--sans);width:100%}
+  body.mob #btnClearTp{background:var(--panel2);border:1px solid var(--strong);color:var(--text)}
+  body.mob #btnClearTp:disabled{opacity:.4}
+  body.mob #btnTpChart{background:rgba(34,197,94,.13);border-color:rgba(52,211,153,.65);color:#34D399}
+  body.mob #btnTpChart.armed{background:#34D399;color:#0E1729}
+  /* onglets */
+  body.mob #mTabs{display:flex;margin:0 -12px;border-top:1px solid var(--strong);padding-bottom:env(safe-area-inset-bottom)}
+  body.mob #mTabs button{flex:1;height:50px;background:none;border:none;color:var(--muted);font:600 11.5px var(--sans);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0}
+  body.mob #mTabs svg{width:20px;height:20px}
+  body.mob #mTabs button.on{color:#6EA8FF}
+  body.mob.mDemo #mTabs{display:none}
+  body.mob.mDemo #mDock{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  body.mob .mPane{display:none;position:absolute;left:0;right:0;top:0;bottom:calc(51px + env(safe-area-inset-bottom));z-index:60;
+    background:var(--bg);overflow-y:auto;touch-action:pan-y;padding:10px}
+  body.mob .mPane.open{display:block}
+  body.mob .mPane .pbox{margin-bottom:10px}
+  body.mob .mPane #log{max-height:none;overflow:visible;font-size:14px}
+  body.mob .mPane #ptTable{font-size:13.5px}
+  body.mob #mClock{display:flex;justify-content:space-between;align-items:center}
+  body.mob #mClock span{color:var(--muted);font-size:13px}
+  body.mob #mClock b{font-size:20px}
+  body.mob .mGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  body.mob .mGrid > div{border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+  body.mob .mGrid .wide{grid-column:1/-1}
+  body.mob .mGrid span{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+  body.mob .mGrid b{font-size:18px} body.mob .mGrid .wide b{font-size:24px}
+  @media (max-width:374px) and (orientation:portrait){
+    body.mob #mQuote #quote{font-size:17px}
+    body.mob #mTpRow button{font-size:13.5px}
+    body.mob.simOn .hstat{font-size:11.5px}
+    body.mob #layBar button{padding:0 5px;font-size:11px} body.mob #layBar #boMin{width:60px;letter-spacing:-.06em} body.mob #layBar{gap:2px;padding:4px}
+    body.mob #layBar #flowBar button{padding:0 4px;width:auto} body.mob #layBar #drawMain,body.mob #layBar #viewMain{padding:0 2px;font-size:10.5px}
+  }
+  @media (orientation:landscape) and (max-height:500px){
+    body.mob #sim:not(.hidden){top:0;gap:0;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+    body.mob #mDock{width:264px;padding:6px 10px 0;gap:6px;border-top:none;border-left:1px solid var(--strong);border-radius:0}
+    body.mob #mTabs{margin:auto -10px 0;position:sticky;bottom:0;background:var(--panel)}
+    body.mob #mTabs button{height:40px;font-size:10.5px;gap:1px} body.mob #mTabs svg{width:16px;height:16px}
+    body.mob #mDock #mQuote{grid-column:1/-1}
+    body.mob #mDock #mQuote #quoteSym{font-size:12px}
+    body.mob #mDock .hstat{grid-template-columns:auto auto 1fr;padding:0 0 5px}
+    body.mob #orderBox .tbtn{height:42px;padding:0;flex:none}
+    body.mob.mPos #orderBox .tbtn{flex:1;width:auto}
+    body.mob.mPos #orderBox .btnrow{flex-direction:row;margin-bottom:6px}
+    body.mob #closeRow #btnClose{height:40px;padding:0;font-size:15px}
+    body.mob #mTpRow{gap:6px} body.mob #mTpRow button{height:42px;font-size:13px}
+    body.mob .mPane{right:calc(264px + env(safe-area-inset-right));left:env(safe-area-inset-left);bottom:0}
   }
 </style>
 </head>
@@ -1412,7 +1482,7 @@ function sdTrack(event, payload){
   }catch(e){}
 }
 
-const BUILD = "v25.5";   // incrémenté à chaque livraison — vérifie ce numéro après chaque upload
+const BUILD = "v25.6";   // incrémenté à chaque livraison — vérifie ce numéro après chaque upload
 document.addEventListener("DOMContentLoaded", ()=>{
   $("buildTag").textContent = "· " + BUILD + (CONFIG.env==="PRODUCTION" ? "" : " · TEST");
 });
@@ -1709,7 +1779,7 @@ function buildPanes(){
     const sel = document.createElement("select");
     sel.className = "tfsel";
     sel.title = "Time frame of this chart";
-    sel.innerHTML = TFS.map(t => `<option value="${t.k}">${t.lab}</option>`).join("");
+    sel.innerHTML = TFS.map(t => `<option value="${t.k}">${MOBILE_SIM ? t.lab.replace(/ minutes?/, " min") : t.lab}</option>`).join("");
     sel.value = LAY.tf[idx];
     const div = document.createElement("div");
     div.className = "cdiv";
@@ -2342,6 +2412,8 @@ function clearExitLines(){ (S.exitLines || []).forEach(rmLine); S.exitLines = []
 function setStatus(txt, warn){
   const el = $("aStatus"); if(!el) return;
   el.textContent = txt; el.classList.toggle("warn", !!warn);
+  const m = /^(BUY|SELL) /.exec(txt || "");             // v25.6 : sens en gras, comme le Terminal
+  if(m){ el.textContent = txt.slice(m[1].length); const b = document.createElement("b"); b.textContent = m[1]; b.style.color = "var(--text)"; el.prepend(b); }
 }
 let flashT = null;
 function flash(txt){
@@ -2352,7 +2424,7 @@ function flash(txt){
 function posStatus(){
   const p = S.pos; if(!p) return "";
   return p.fills.length ? `${sideWord(p.side)} ${p.open} still open · entry ${fmtP(p.entry)}`
-                        : `Filled ${p.qty}/${p.qty} at ${fmtP(p.entry)}`;
+                        : `${p.side} filled ${p.qty}/${p.qty} at ${fmtP(p.entry)}`;
 }
 
 /* ---------------- autorisation ---------------- */
@@ -2535,7 +2607,7 @@ function renderCloseQty(){
     sel.insertAdjacentHTML("beforeend", `<option value="${q}">${q}</option>`);
   sel.value = cur || p.open;
   sel.disabled = p.open <= 1;
-  btn.textContent = p.qty <= 1 ? "✕ Close" : (+sel.value >= p.open) ? `✕ Close all (${p.open})` : `✕ Close ${sel.value}`;   // v25.1 : 1 contrat, « Close » tout court
+  btn.textContent = p.qty <= 1 ? (MOBILE_SIM ? "✕ Close all" : "✕ Close") : (+sel.value >= p.open) ? `✕ Close all (${p.open})` : `✕ Close ${sel.value}`;   // v25.1 : 1 contrat, « Close » tout court
 }
 function closeTrade(kind){
   const pos = S.pos, d = dirOf(pos.side), q = pos.qty;
@@ -2673,7 +2745,7 @@ $("btnTpChart").addEventListener("click", () => {
   TPPICK = { qty: +$("tpQty").value || freeQty() };
   $("btnTpChart").classList.add("armed");
   PANES.forEach(p => { if(p.div) p.div.style.cursor = "crosshair"; });
-  setStatus(`Click the chart to place your take profit (${TPPICK.qty}). Esc to cancel.`);
+  setStatus(MOBILE_SIM ? "Tap the chart to place your take profit" : `Click the chart to place your take profit (${TPPICK.qty}). Esc to cancel.`);
 });
 addEventListener("keydown", e => { if(e.key === "Escape" && TPPICK) tpPickOff("Take profit placement cancelled."); });
 $("stHelp").addEventListener("click", e => { e.stopPropagation(); $("stHelp").classList.toggle("open"); });
@@ -2697,6 +2769,13 @@ function lineAt(series, y, tol = 7){
   }
   return best;
 }
+/* v25.6 : pose du take profit arme, a la hauteur y du graphique (souris et doigt) */
+function tpPlace(p, y){
+  if(MODE !== "test" || !S.pos){ tpPickOff(); return; }
+  const pr = p.series.coordinateToPrice(y); if(pr == null) return;
+  const qty = Math.min(TPPICK.qty, freeQty()), tp = addTP(qty, pr);
+  if(tp) tpPickOff(`Take profit placed: ${qty} at ${fmtP(tp.price)}`);   // prix refuse (mauvais cote) : reste arme, message deja affiche
+}
 /* Pose sur un graphique les gestes de deplacement du stop et des take
    profits. Appele a la creation de chaque graphique. */
 function paneDrag(p){
@@ -2714,10 +2793,7 @@ function paneDrag(p){
     const moved = Math.hypot(e.clientX - tpDown[0], e.clientY - tpDown[1]); tpDown = null;
     if(moved > 4) return;                             // glisser = deplacer le graphique
     if(e.clientX - box.getBoundingClientRect().left > p.chart.timeScale().width()) return;   // echelle des prix
-    if(MODE !== "test" || !S.pos){ tpPickOff(); return; }
-    const pr = p.series.coordinateToPrice(yOf(e)); if(pr == null) return;
-    const qty = Math.min(TPPICK.qty, freeQty());
-    if(addTP(qty, pr)) tpPickOff(posStatus());       // prix refuse (mauvais cote) : reste arme, message deja affiche
+    tpPlace(p, yOf(e));
   });
   box.addEventListener("mousedown", e => {
     if(MODE !== "test" || !anyPos() || e.button !== 0 || DRAW.mode || TPPICK) return;
@@ -3826,7 +3902,7 @@ function indRemove(p, k){ delete IND[p.idx][k]; delete p.iNote[k]; indSave(); in
 function indBuildUi(box, sel){
   const top = document.createElement("div"); top.className = "ctop";
   const dd = document.createElement("div"); dd.className = "indDd";
-  dd.innerHTML = '<button type="button" class="indBtn" title="Indicators, order flow and labels">Indicators &#9662;</button><div class="indMenu"></div>';
+  dd.innerHTML = '<button type="button" class="indBtn" title="Indicators, order flow and labels">' + (MOBILE_SIM ? "Ind." : "Indicators") + ' &#9662;</button><div class="indMenu"></div>';
   top.appendChild(sel); top.appendChild(dd);
   const leg = document.createElement("div"); leg.className = "indLeg";
   const pop = document.createElement("div"); pop.className = "indPop hidden";
@@ -5390,11 +5466,9 @@ applyModeUI();
   const l1 = document.createElement("div");
   l1.append($("signalTxt"), $("signalCount"));
   txt.append(l1, $("aStatus"));
-  const more = document.createElement("button"); more.type = "button"; more.className = "mbtn"; more.id = "mMoreBtn";
-  more.textContent = "☰"; more.title = "Key levels, trades and settings";
   $("btnSkip").removeAttribute("style"); $("btnSkip").className = "mbtn"; $("btnSkip").textContent = "⏭ Next";
   $("btnPause").className = "mbtn";
-  sig.append($("lampWrap"), txt, $("btnSkip"), $("btnPause"), more);
+  sig.append($("lampWrap"), txt, $("btnSkip"), $("btnPause"));
   dock.append(sig, $("orderBox"), $("stBox"));
   sim.appendChild(dock);
   /* PnL dans l'en-tete */
@@ -5402,28 +5476,41 @@ applyModeUI();
   cell.innerHTML = "<span>PnL net</span>";
   const pnl = $("perfPnl"); pnl.classList.add("num"); cell.appendChild(pnl);
   $("hstat").appendChild(cell);
-  /* tiroir de details : niveaux cles, journal des trades, configuration, cours */
-  const bg = document.createElement("div"); bg.id = "mSheetBg";
-  const sheet = document.createElement("div"); sheet.id = "mSheet";
-  sheet.innerHTML = '<div class="grab"></div>';
-  sheet.append($("ptBox"), $("log"), $("quoteBox"), $("cfgBox"));
-  const cl = document.createElement("button"); cl.className = "btn ghost"; cl.id = "mSheetClose"; cl.textContent = "Close";
-  sheet.appendChild(cl);
-  document.body.append(bg, sheet);
-  const openSheet = on => { sheet.classList.toggle("open", on); bg.classList.toggle("open", on); };
-  more.addEventListener("click", () => openSheet(true));
-  cl.addEventListener("click", () => openSheet(false));
-  bg.addEventListener("click", () => openSheet(false));
-  $("btnTpChart").textContent = "Take profit on chart";
-  /* Close sur une seule ligne : quantite, Half, All et le bouton de cloture */
+  /* prix en direct en tete, comme le Terminal ; l'heure de marche passe dans l'onglet Levels */
+  const qc = document.createElement("div"); qc.id = "mQuote"; qc.append($("quoteSym"), $("quote"));
+  $("hstat").insertBefore(qc, $("hstat").children[1]);
+  const clk = $("hClock").parentNode; clk.className = "pbox"; clk.id = "mClock";
+  clk.querySelector("span").textContent = "New York time";
+  /* onglets Trade / Performance / Levels, comme le Terminal */
+  const pane = (id, ...els) => { const d = document.createElement("div"); d.id = id; d.className = "mPane"; d.append(...els); sim.appendChild(d); return d; };
+  const stats = document.createElement("div"); stats.className = "pbox"; stats.id = "mStats";
+  stats.innerHTML = '<div class="phead">PERFORMANCE</div><div class="mGrid"><div class="wide"><span>PnL net</span><b class="num" id="mpPnl">$0.00</b></div>' +
+    '<div><span>Trades</span><b class="num" id="mpTr">0</b></div><div><span>Winners</span><b class="num" id="mpWin">0 / 0</b></div></div>';
+  const panes = { perf: pane("mPerf", stats, $("log")), levels: pane("mLevels", clk, $("cfgBox"), $("ptBox")) };
+  const IC = { trade:'<path d="M5 8v8M9 5v14M13 8v8M17 4v16M21 9v6"/>', perf:'<path d="M5 20v-6M11 20V9M17 20v-9M3 22h18"/>', levels:'<path d="M4 7h16M4 12h16M4 17h16"/>' };
+  const tabs = document.createElement("div"); tabs.id = "mTabs";
+  tabs.innerHTML = [["trade", "Trade"], ["perf", "Performance"], ["levels", "Levels"]].map(([k, t]) =>
+    `<button type="button" data-tab="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${IC[k]}</svg>${t}</button>`).join("");
+  dock.appendChild(tabs);
+  const showTab = k => {
+    for(const n in panes) panes[n].classList.toggle("open", n === k);
+    tabs.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.tab === k));
+  };
+  tabs.addEventListener("click", e => { const b = e.target.closest("button"); if(b) showTab(b.dataset.tab); });
+  showTab("trade");
+  const _upf = updatePerf; updatePerf = function(){
+    const r = _upf.apply(this, arguments), won = (S.records || []).filter(x => x.result === "trade");
+    $("mpPnl").textContent = $("perfPnl").textContent; $("mpPnl").style.color = $("perfPnl").style.color;
+    $("mpTr").textContent = $("hSig").textContent + "/" + $("hSigT").textContent;
+    $("mpWin").textContent = won.filter(x => x.usd > 0).length + " / " + won.length;
+    return r;
+  };
+  /* sorties, comme le Terminal : Close all, puis Clear TP a gauche de Take profit on chart */
   $("closeRow").appendChild($("btnClose"));
-  /* reglage fin du stop au doigt : 1 point par appui (le glisser manque de precision sur petit ecran) */
-  const slRow = document.createElement("div"); slRow.className = "strow"; slRow.id = "mSlRow";
-  slRow.innerHTML = '<label>SL</label><button type="button" class="mini" id="mSlUp">▲ 1 pt</button><button type="button" class="mini" id="mSlDn">▼ 1 pt</button><span id="mSlVal" class="num"></span>';
-  $("stBox").insertBefore(slRow, $("stBox").querySelector(".tprow"));
-  const slNudge = d => { if(S && S.pos) setSL(S.pos.sl + d); };
-  $("mSlUp").addEventListener("click", () => slNudge(+1));
-  $("mSlDn").addEventListener("click", () => slNudge(-1));
+  $("btnTpChart").textContent = "◎ Take profit on chart";
+  const tpRow = document.createElement("div"); tpRow.id = "mTpRow";
+  tpRow.append($("btnClearTp"), $("btnTpChart"));
+  $("stBox").appendChild(tpRow);
   /* visite guidee adaptee a l'ecran du telephone */
   TOUR.splice(0, TOUR.length,
     { el:"charts",  title:"The chart",
@@ -5434,18 +5521,40 @@ applyModeUI();
       text:"Jumps straight to the next signal, no waiting." });
 
   /* en position, les boutons Buy/Sell (verrouilles) laissent la place a Close et Stop/TP */
-  const posSync = () => document.body.classList.toggle("mPos", !!(S && S.pos));
-  const _ssu = setSignalUI; setSignalUI = function(){ const r = _ssu.apply(this, arguments); posSync(); return r; };
-  const _rst = renderStopTp; renderStopTp = function(){ const r = _rst.apply(this, arguments); posSync();
-    if(S && S.pos) $("mSlVal").textContent = fmtP(S.pos.sl); return r; };
+  const posSync = () => {
+    const ps = S && S.pos;
+    document.body.classList.toggle("mPos", !!ps);
+    for(const [id, side, off, held] of [["btnBuy", "BUY", "↑ Buy", "↑ LONG "], ["btnSell", "SELL", "↓ Sell", "↓ SHORT "]]){
+      const on = !!ps && ps.side === side;
+      $(id).classList.toggle("held", on); $(id).textContent = on ? held + ps.open : off;
+    }
+    $("btnClearTp").disabled = !(ps && ps.tps.some(t => !t.filled));
+  };
+  const _ssu = setSignalUI; setSignalUI = function(on){ const r = _ssu.apply(this, arguments); posSync();
+    if(on && !S.sigTaken) showTab("trade");            // autorisation : retour au graphique
+    return r; };
+  const _rst = renderStopTp; renderStopTp = function(){ const r = _rst.apply(this, arguments); posSync(); return r; };
   /* classe simOn pendant le simulateur (plein ecran, pas de defilement de page) */
   const sync = () => {
     const on = !sim.classList.contains("hidden");
     document.body.classList.toggle("simOn", on);
-    if(on){ window.scrollTo(0, 0); try{ resizeCharts(); }catch(e){} }
+    if(on) fit(); else showTab("trade");
   };
+  /* v25.6 : la page se recale seule a l'ouverture, a la rotation et quand la barre de Safari bouge */
+  const fit = () => {
+    if(!document.body.classList.contains("simOn")) return;
+    window.scrollTo(0, 0); document.documentElement.scrollLeft = 0;
+    try{ resizeCharts(); }catch(e){}
+  };
+  const refit = () => { fit(); setTimeout(fit, 150); setTimeout(fit, 500); };
+  addEventListener("orientationchange", refit);
+  addEventListener("pageshow", refit);
+  if(window.visualViewport) visualViewport.addEventListener("resize", fit);
+  /* pas de zoom de page pendant le trading : le pincement reste celui du graphique */
+  for(const ev of ["gesturestart", "gesturechange"]) document.addEventListener(ev, e => {
+    if(document.body.classList.contains("simOn")) e.preventDefault(); }, { passive:false });
   new MutationObserver(sync).observe(sim, { attributes:true, attributeFilter:["class"] });
-  addEventListener("resize", () => { if(document.body.classList.contains("simOn")) try{ resizeCharts(); }catch(e){} });
+  addEventListener("resize", fit);
 })();
 
 /* ---- glisser le stop et les take profits au doigt ----
@@ -5454,6 +5563,22 @@ applyModeUI();
 function paneTouch(p){
   const box = p.div;
   const yOf = t => t.clientY - box.getBoundingClientRect().top;
+  /* v25.6 : « Take profit on chart » et les dessins se posent d'un appui du doigt. Safari iOS n'envoie
+     pas de clic souris apres un appui sur le graphique : le bouton restait arme sans effet. */
+  let tap = null;
+  box.addEventListener("touchstart", e => {
+    tap = (e.touches.length === 1 && (TPPICK || DRAW.mode)) ? [e.touches[0].clientX, e.touches[0].clientY] : null;
+  }, { capture:true, passive:true });
+  box.addEventListener("touchend", e => {
+    const t = e.changedTouches[0], a = tap; tap = null;
+    if(!a || !t || e.touches.length || !(TPPICK || DRAW.mode)) return;
+    if(Math.hypot(t.clientX - a[0], t.clientY - a[1]) > 12) return;      // glisser = deplacer le graphique
+    const x = t.clientX - box.getBoundingClientRect().left;
+    if(x > p.chart.timeScale().width()) return;                         // echelle des prix
+    e.preventDefault();                                                 // pas de second clic emule
+    if(TPPICK) tpPlace(p, yOf(t)); else drawClick(p, x, yOf(t));
+  }, { capture:true, passive:false });
+  box.addEventListener("touchcancel", () => { tap = null; }, true);
   box.addEventListener("touchstart", e => {
     if(e.touches.length !== 1 || MODE !== "test" || !anyPos() || DRAW.mode || TPPICK) return;
     const t = e.touches[0];

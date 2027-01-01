@@ -322,8 +322,11 @@ footer::before{
           <h3>Sigma Dynamix Terminal</h3>
           <span class="tag-live" id="verTag">—</span>
         </div>
-        <p style="color:var(--muted);margin:0;max-width:52ch">The desktop application you use to receive authorization signals and place your trades during the session.</p>
+        <p style="color:var(--muted);margin:0;max-width:52ch">The cloud app you use to receive authorization signals and place your trades during the session. It opens in your browser, on any computer, tablet or phone. Nothing to install.</p>
 
+        <p style="margin:22px 0 0"><a class="btn" href="/terminal/" style="text-decoration:none">Open the Trading Terminal</a></p>
+
+        <p class="side-title" style="margin-top:34px">Windows version, during the transition</p>
         <div class="meta">
           <div><span class="k">Size</span><span class="v" id="mSize">— MB</span></div>
           <div><span class="k">Released</span><span class="v" id="mDate">—</span></div>
@@ -335,7 +338,7 @@ footer::before{
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M2.5 12.5h11"/>
           </svg>
-          Download terminal
+          Download the Windows version
         </button>
         <p class="btn-note" id="dlNote">Enter your access code to get the download.</p>
 
@@ -346,7 +349,7 @@ footer::before{
       </div>
 
       <aside class="soft-side">
-        <p class="side-title">Requirements</p>
+        <p class="side-title">Windows version: requirements</p>
         <ul class="reqs">
           <li><span class="k">OS</span><span>Windows 10 or 11, 64-bit</span></li>
           <li><span class="k">Runtime</span><span>.NET 8 Desktop Runtime</span></li>
@@ -409,6 +412,9 @@ const GUIDES = [
   { id:"faq", title:"Trader FAQ",
     blurb:"The questions operators ask most often, from account setup to what to do when something goes wrong mid-session.",
     tag:"Reference", meta:"Reference" },
+  { id:"terminal", title:"Terminal guide", href:"/guides/terminal.html",
+    blurb:"Using the Trading Terminal in your browser: signing in, reading the key levels, and running a trade from the authorization to the close.",
+    tag:"Trading", meta:"Guide" },
   { id:"order-flow", title:"Order flow guide", href:"/guides/order-flow.html",
     blurb:"The ORB and the order flow tools of the Terminal: volume profile, previous session and virgin POCs, delta / CVD, big orders, with real NQ examples.",
     tag:"Trading", meta:"Guide" },
